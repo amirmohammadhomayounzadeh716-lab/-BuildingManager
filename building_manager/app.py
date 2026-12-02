@@ -413,8 +413,8 @@ class App(tk.Tk, ReportsMixin):
         text = str(value)
         if i18n.rtl:
             text = re.sub(
-                r"(?<![\\w])(?:[A-Za-z][A-Za-z0-9_./:+-]*|[0-9][0-9A-Za-z_./:+-]*)(?![\\w])",
-                lambda match: "\\u2066" + match.group(0) + "\\u2069",
+                r"(?<![\w])(?:[A-Za-z][A-Za-z0-9_./:+-]*|[0-9][0-9A-Za-z_./:+-]*)(?![\w])",
+                lambda match: "\u2066" + match.group(0) + "\u2069",
                 text,
             )
         return text
@@ -423,7 +423,7 @@ class App(tk.Tk, ReportsMixin):
         if state["open"]:
             panel.pack_forget()
             state["open"] = False
-            button.configure(text="＋ " + title)
+            button.configure(text="＋ " + T(title))
             return
 
         for child in panel.winfo_children():
