@@ -273,18 +273,23 @@ class App(tk.Tk, ReportsMixin):
         messagebox.showwarning(T("هشدار"), T(message, *args), parent=self)
 
     def error(self, message, *args):
-        raw = str(message)
-        if raw in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", raw):
-            message = translate_error(raw)
+        if isinstance(message, BaseException):
+            message = translate_error(message)
             args = ()
         else:
-            args = tuple(
-                translate_error(arg)
-                if isinstance(arg, (ValueError, str)) and
-                   (str(arg) in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", str(arg)))
-                else arg
-                for arg in args
-            )
+            raw = str(message)
+            if raw in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", raw):
+                message = translate_error(raw)
+                args = ()
+            else:
+                args = tuple(
+                    translate_error(arg)
+                    if isinstance(arg, BaseException) or
+                       (isinstance(arg, str) and
+                        (str(arg) in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", str(arg))))
+                    else arg
+                    for arg in args
+                )
         messagebox.showerror(T("خطا"), T(message, *args), parent=self)
 
     def show_error_log(self):
