@@ -392,6 +392,7 @@ class App(tk.Tk, ReportsMixin):
         ]
 
         for title, description in sections:
+            description = T(description)
             section = ttk.Frame(content, style="Card.TFrame", padding=(8, 7))
             section.pack(fill="x", padx=6, pady=4)
             panel = ttk.Frame(section, style="Card.TFrame", padding=(12, 8))
