@@ -93,7 +93,7 @@ def main():
         detail = app.db.import_error
         messagebox.showwarning(
             T("هشدار"),
-            translate_error("json-import-failed").format(detail),
+            translate_error("json-import-failed").format(translate_error(detail)),
             parent=app,
         )
         app.db.import_error = None
@@ -115,8 +115,8 @@ if __name__ == "__main__":
         AppLogger.exception(f"Application startup failed: {exc}")
         try:
             messagebox.showerror(
-                "خطای اجرای برنامه",
-                "برنامه اجرا نشد. جزئیات خطا در کنسول و فایل گزارش ذخیره شده است."
+                T("خطای اجرای برنامه"),
+                translate_error(exc),
             )
         except Exception:
             pass

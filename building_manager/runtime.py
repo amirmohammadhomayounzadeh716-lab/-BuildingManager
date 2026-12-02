@@ -243,31 +243,62 @@ ERROR_MESSAGES = {
     "invalid-backup": "فایل پشتیبان سالم نیست.",
     "invalid-migrated-backup": "ساختار فایل پشتیبان معتبر نیست.",
     "same-database": "فایل انتخاب‌شده همین پایگاه داده فعلی است.",
+    "file-permission": "اجازه دسترسی به فایل وجود ندارد.",
+    "file-not-found": "فایل موردنظر پیدا نشد.",
+    "file-is-directory": "مسیر انتخاب‌شده یک پوشه است، نه فایل.",
+    "file-io-error": "خواندن یا نوشتن فایل با خطا روبه‌رو شد.",
 }
 
 
 def translate_error(code):
-    """کد خطای داخلی را به پیام قابل‌فهم فارسی تبدیل می‌کند."""
+    """Translate internal error codes and exceptions without exposing raw tracebacks."""
+    # Import lazily: runtime is imported by helpers, while i18n itself imports helpers.
+    from .i18n import T
+
     if isinstance(code, BaseException):
-        code = str(code)
+        exc = code
+        if isinstance(exc, sqlite3.Error):
+            detail = str(exc).lower()
+            if "locked" in detail or "busy" in detail:
+                code = "db-locked"
+            elif any(part in detail for part in ("malformed", "not a database", "disk image")):
+                code = "db-corrupt"
+            elif any(part in detail for part in ("readonly", "permission", "access is denied")):
+                code = "db-permission"
+            else:
+                code = "db-error"
+        elif isinstance(exc, PermissionError):
+            code = "file-permission"
+        elif isinstance(exc, FileNotFoundError):
+            code = "file-not-found"
+        elif isinstance(exc, IsADirectoryError):
+            code = "file-is-directory"
+        elif isinstance(exc, OSError):
+            code = "file-io-error"
+        else:
+            code = str(exc)
+
     code = str(code or "")
     if code in ERROR_MESSAGES:
-        return ERROR_MESSAGES[code]
+        return T(ERROR_MESSAGES[code])
     if code.startswith(("invalid-schema:", "invalid-migrated-schema:")):
-        return "ساختار فایل پشتیبان با نسخه فعلی برنامه سازگار نیست."
+        return T("ساختار فایل پشتیبان با نسخه فعلی برنامه سازگار نیست.")
     if code.endswith("-must-not-be-negative"):
-        return "مبلغ نمی‌تواند منفی باشد."
+        return T("مبلغ نمی‌تواند منفی باشد.")
     if code.endswith("-must-be-positive"):
-        return "مبلغ باید بیشتر از صفر باشد."
+        return T("مبلغ باید بیشتر از صفر باشد.")
     if code.endswith("-invalid"):
-        return "مقدار واردشده معتبر نیست."
+        return T("مقدار واردشده معتبر نیست.")
     if code.startswith("sqlite"):
-        return ERROR_MESSAGES["db-error"]
+        return T(ERROR_MESSAGES["db-error"])
+    # Some callers still pass a human-readable Persian error instead of a code.
+    if code in ERROR_MESSAGES.values():
+        return T(code)
     if code and re.fullmatch(r"[a-z0-9_-]+", code):
-        AppLogger.warning(f"translate_error: unknown code {code!r}")  # FIX(7): retain diagnostics for unknown codes.
-    return code if code and not re.fullmatch(r"[a-z0-9_-]+", code) else (
-        "عملیات انجام نشد. لطفاً ورودی‌ها را بررسی کنید."
-    )
+        AppLogger.warning(f"translate_error: unknown code {code!r}")
+    else:
+        AppLogger.warning(f"translate_error: unmapped exception/message {code[:240]!r}")
+    return T("عملیات انجام نشد. لطفاً ورودی‌ها را بررسی کنید.")
 
 
 # تا زمانی که پنجره‌ی اصلی ساخته نشده، خطاها باید در کنسول چاپ شوند.

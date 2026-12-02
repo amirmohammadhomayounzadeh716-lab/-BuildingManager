@@ -27,7 +27,7 @@ class App(tk.Tk, ReportsMixin):
         self.db.import_error = None
         messagebox.showwarning(
             T("هشدار"),
-            translate_error("json-import-failed").format(detail),
+            translate_error("json-import-failed").format(translate_error(detail)),
             parent=self,
         )
 
@@ -273,18 +273,23 @@ class App(tk.Tk, ReportsMixin):
         messagebox.showwarning(T("هشدار"), T(message, *args), parent=self)
 
     def error(self, message, *args):
-        raw = str(message)
-        if raw in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", raw):
-            message = translate_error(raw)
+        if isinstance(message, BaseException):
+            message = translate_error(message)
             args = ()
         else:
-            args = tuple(
-                translate_error(arg)
-                if isinstance(arg, (ValueError, str)) and
-                   (str(arg) in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", str(arg)))
-                else arg
-                for arg in args
-            )
+            raw = str(message)
+            if raw in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", raw):
+                message = translate_error(raw)
+                args = ()
+            else:
+                args = tuple(
+                    translate_error(arg)
+                    if isinstance(arg, BaseException) or
+                       (isinstance(arg, str) and
+                        (str(arg) in ERROR_MESSAGES or re.fullmatch(r"[a-z0-9_-]+", str(arg))))
+                    else arg
+                    for arg in args
+                )
         messagebox.showerror(T("خطا"), T(message, *args), parent=self)
 
     def show_error_log(self):
@@ -350,7 +355,7 @@ class App(tk.Tk, ReportsMixin):
         self.page_title(parent, T("راهنمای استفاده"))
         ttk.Label(
             parent,
-            text="برای مشاهده‌ی توضیحات هر قسمت، روی عنوان آن کلیک کنید.",
+            text=T("برای مشاهده‌ی توضیحات هر قسمت، روی عنوان آن کلیک کنید."),
             style="Muted.TLabel",
         ).pack(anchor=text_anchor(), padx=22, pady=(0, 8))
 
@@ -367,62 +372,75 @@ class App(tk.Tk, ReportsMixin):
         canvas.pack(side=side_start(), fill="both", expand=True)
 
         sections = [
-            ("شروع سریع و آشنایی با محیط برنامه",
+            (T("شروع سریع و آشنایی با محیط برنامه"),
              "پس از اجرای برنامه، صفحه‌ی اصلی نمای کلی ساختمان و وضعیت مالی را نشان می‌دهد. برای دیدن اطلاعات یک ماه، سال موردنظر را انتخاب کنید و روی کارت همان ماه بزنید. در صفحه‌ی ماهانه، زبانه‌های خلاصه مالی، شارژ و پرداختی‌ها، هزینه‌ها و درآمدهای متفرقه در دسترس هستند."),
-            ("مدیریت واحدها",
+            (T("مدیریت واحدها"),
              "از منوی اصلی وارد «مدیریت واحدها» شوید. با گزینه‌ی «افزودن واحد» شماره واحد، طبقه، اطلاعات مالک و در صورت وجود مستأجر را ثبت کنید. برای تغییر اطلاعات، واحد را انتخاب و «ویرایش واحد» را بزنید. اگر واحد سابقه‌ی مالی داشته باشد، برای حفظ تاریخچه به‌جای حذف کامل غیرفعال می‌شود. واحدهای غیرفعال را می‌توانید با گزینه‌ی نمایش واحدهای غیرفعال ببینید."),
-            ("تعیین شارژ و مبلغ پرداختی هر واحد",
+            (T("تعیین شارژ و مبلغ پرداختی هر واحد"),
              "در صفحه‌ی ماهانه و زبانه‌ی خلاصه مالی، مبلغ پیش‌فرض شارژ هر واحد را وارد و ذخیره کنید. در صورت نیاز می‌توانید مبلغ را تا پایان سال اعمال کنید یا برای واحدهای مختلف مبلغ جداگانه تعیین کنید. اگر حساب دوم فعال باشد، تنظیمات آن نیز جداگانه نمایش داده می‌شود."),
-            ("ثبت واریزی‌ها و پرداخت‌های واحدها",
+            (T("ثبت واریزی‌ها و پرداخت‌های واحدها"),
              "در زبانه‌ی «شارژ و پرداختی‌ها»، گزینه‌ی «ثبت پرداخت جدید» را انتخاب کنید. سپس واحد، نوع پرداخت، مبلغ، تاریخ و توضیحات را وارد کنید. برای اصلاح یا حذف یک رکورد، ابتدا آن را از جدول انتخاب کنید و گزینه‌ی مربوط را بزنید. با انتخاب یک ردیف می‌توانید رسید پرداخت آن را نیز تهیه کنید. مبلغ صفر هم برای ثبت پرداخت قابل استفاده است."),
-            ("ثبت و مدیریت هزینه‌ها",
+            (T("ثبت و مدیریت هزینه‌ها"),
              "در زبانه‌ی «هزینه‌ها»، گزینه‌ی «ثبت هزینه جدید» را بزنید و عنوان، دسته‌بندی، مبلغ، تاریخ، حساب پرداخت‌کننده و توضیحات را وارد کنید. برای افزودن یا مدیریت دسته‌بندی‌ها از گزینه‌ی «دسته‌بندی‌ها» استفاده کنید. هزینه‌های ثبت‌شده در جدول همان ماه نمایش داده می‌شوند."),
-            ("ثبت درآمدهای متفرقه",
+            (T("ثبت درآمدهای متفرقه"),
              "در زبانه‌ی «درآمدهای متفرقه»، گزینه‌ی «ثبت درآمد جدید» را انتخاب کنید. عنوان درآمد، مبلغ، تاریخ دریافت، منبع درآمد و حساب مقصد را مشخص کنید. این بخش برای درآمدهایی است که در قالب واریزی شارژ یا پرداختی واحدها ثبت نمی‌شوند."),
-            ("بررسی بدهکاران و مانده حساب",
+            (T("بررسی بدهکاران و مانده حساب"),
              "از بخش «بدهکاران» می‌توانید وضعیت واحدها را بررسی کنید؛ از جمله مبالغ پرداخت‌شده، سهم تعیین‌شده، بدهی یا بستانکاری ماه‌های قبل و مانده حساب. در صورت فعال بودن چندحسابی، نوع حساب را نیز انتخاب کنید. برای نگهداری یا چاپ فهرست بدهکاران، خروجی PDF همین بخش را تهیه کنید."),
-            ("گزارش‌گیری PDF و Excel",
+            (T("گزارش‌گیری PDF و Excel"),
              "در صفحه‌ی اصلی، گزارش PDF سالانه و چندماهه و خروجی Excel سالانه در دسترس است. در خلاصه مالی هر ماه نیز می‌توانید گزارش PDF و فایل Excel همان ماه را بسازید. برای گزارش چندماهه، ماه‌های موردنظر را انتخاب کنید؛ بازه‌های انتخابی باید پیوسته باشند. گزارش PDF بدهکاران نیز از بخش بدهکاران قابل تهیه است."),
-            ("تنظیمات برنامه",
+            (T("تنظیمات برنامه"),
              "از منوی «تنظیمات» می‌توانید نام و مشخصات ساختمان، اطلاعات مدیر، موجودی اولیه حساب‌ها، اندازه قلم، پوسته روشن یا تیره، زبان رابط کاربری و فعال یا غیرفعال بودن حالت چندحسابی را تغییر دهید. تنظیمات ترتیب جدول‌های خروجی PDF و Excel نیز در همین بخش قرار دارد. پس از تغییر، «ذخیره کلیه تغییرات تنظیمات» را انتخاب کنید."),
-            ("پشتیبان‌گیری و بازیابی اطلاعات",
+            (T("پشتیبان‌گیری و بازیابی اطلاعات"),
              "برای تهیه نسخه پشتیبان، از منوی «پرونده» گزینه‌ی «پشتیبان‌گیری» را انتخاب و محل ذخیره فایل را مشخص کنید. برای برگرداندن اطلاعات، «بازیابی پشتیبان» را بزنید و فایل پشتیبان را انتخاب کنید؛ توجه داشته باشید که بازیابی، اطلاعات فعلی را با اطلاعات فایل پشتیبان جایگزین می‌کند. برنامه هنگام خروج نیز پشتیبان‌گیری خودکار انجام می‌دهد. بهتر است نسخه‌های پشتیبان را در محل دیگری هم نگه دارید."),
-            ("سؤالات رایج",
+            (T("سؤالات رایج"),
              "• آیا برای استفاده از برنامه اینترنت لازم است؟ خیر؛ برنامه برای استفاده‌ی عادی آفلاین است.\n• اطلاعات کجا ذخیره می‌شوند؟ به‌صورت محلی در پوشه‌ی داده‌های BuildingManager در پروفایل کاربر ویندوز.\n• اگر اشتباهاً اطلاعاتی را حذف یا تغییر دادم چه کنم؟ در صورت داشتن فایل پشتیبان سالم، از گزینه‌ی بازیابی استفاده کنید.\n• چرا بعضی گزینه‌ها را نمی‌بینم؟ برخی گزینه‌ها، مانند حساب دوم، فقط در صورت فعال بودن حالت چندحسابی نمایش داده می‌شوند.\n• اگر برنامه خطا داد چه کنم؟ از منوی «راهنما» گزینه‌ی «گزارش خطاها» را باز کنید و متن گزارش را برای بررسی نگه دارید.")
         ]
 
         for title, description in sections:
+            description = T(description)
             section = ttk.Frame(content, style="Card.TFrame", padding=(8, 7))
             section.pack(fill="x", padx=6, pady=4)
             panel = ttk.Frame(section, style="Card.TFrame", padding=(12, 8))
             state = {"open": False}
-            button = ttk.Button(section, text="＋ " + title, style="TButton")
+            button = ttk.Button(section, text="＋ " + T(title), style="TButton")
             button.configure(command=lambda p=panel, st=state, b=button, t=title, d=description:
                              self._toggle_help_section(p, st, b, t, d, content))
             button.pack(fill="x")
 
+    @staticmethod
+    def _help_display_text(value):
+        """Keep Latin identifiers and numbers directionally isolated in RTL help text."""
+        text = str(value)
+        if i18n.rtl:
+            text = re.sub(
+                r"(?<![\w])(?:[A-Za-z][A-Za-z0-9_./:+-]*|[0-9][0-9A-Za-z_./:+-]*)(?![\w])",
+                lambda match: "\u2066" + match.group(0) + "\u2069",
+                text,
+            )
+        return text
     def _toggle_help_section(self, panel, state, button, title, description, content):
         """باز و بسته کردن یک بخش از راهنمای استفاده."""
         if state["open"]:
             panel.pack_forget()
             state["open"] = False
-            button.configure(text="＋ " + title)
+            button.configure(text="＋ " + T(title))
             return
 
         for child in panel.winfo_children():
             child.destroy()
         label = ttk.Label(
             panel,
-            text=description,
+            text=self._help_display_text(description),
             justify="right" if i18n.rtl else "left",
             anchor=text_anchor(),
-            wraplength=max(320, content.winfo_width() - 60),
+            wraplength=max(240, panel.winfo_width() - 28),
             style="CardText.TLabel",
         )
         label.pack(fill="x", anchor=text_anchor())
+        panel.bind("<Configure>", lambda event, target=label: target.configure(wraplength=max(240, event.width - 28)), add="+")
         panel.pack(fill="x", padx=2, pady=(5, 2))
         state["open"] = True
-        button.configure(text="− " + title)
+        button.configure(text="− " + T(title))
 
     def report_callback_exception(self, exc_type, exc_value, exc_tb):
         AppLogger.log("error", "Tk callback exception", exc_info=(exc_type, exc_value, exc_tb))
@@ -433,14 +451,10 @@ class App(tk.Tk, ReportsMixin):
             )
             return
         try:
-            friendly = (
-                translate_error(exc_value)
-                if isinstance(exc_value, ValueError) else
-                "عملیات انجام نشد. جزئیات در «راهنما ← گزارش خطاها» ثبت شد."
-            )
+            friendly = translate_error(exc_value)
             messagebox.showerror(T("خطا"), friendly, parent=self)
-        except Exception:
-            pass
+        except Exception as dialog_exc:
+            AppLogger.exception(f"Could not display translated callback error: {dialog_exc}")
 
     def confirm(self, message, *args):
         return messagebox.askyesno(T("تأیید"), T(message, *args), parent=self)
