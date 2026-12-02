@@ -27,7 +27,7 @@ class App(tk.Tk, ReportsMixin):
         self.db.import_error = None
         messagebox.showwarning(
             T("هشدار"),
-            translate_error("json-import-failed").format(detail),
+            translate_error("json-import-failed").format(translate_error(detail)),
             parent=self,
         )
 
