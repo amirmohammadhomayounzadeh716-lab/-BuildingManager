@@ -13,8 +13,8 @@ if __name__ == "__main__":
         AppLogger.exception(f"Application startup failed: {exc}")
         try:
             messagebox.showerror(
-                "خطای اجرای برنامه",
-                "برنامه اجرا نشد. جزئیات خطا در کنسول و فایل گزارش ذخیره شده است."
+                T("خطای اجرای برنامه"),
+                translate_error(exc),
             )
         except Exception:
             pass
