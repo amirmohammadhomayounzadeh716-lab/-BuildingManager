@@ -93,7 +93,7 @@ def main():
         detail = app.db.import_error
         messagebox.showwarning(
             T("هشدار"),
-            translate_error("json-import-failed").format(detail),
+            translate_error("json-import-failed").format(translate_error(detail)),
             parent=app,
         )
         app.db.import_error = None
