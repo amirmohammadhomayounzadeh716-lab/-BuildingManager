@@ -80,6 +80,13 @@ jobs:
           git tag -f v18.8 $env:GITHUB_SHA
           git push origin refs/tags/v18.8 --force
 
+      - name: Point v18.9 tag at the validated release commit
+        if: github.ref == 'refs/heads/release/18.9'
+        shell: pwsh
+        run: |
+          git tag -f v18.9 $env:GITHUB_SHA
+          git push origin refs/tags/v18.9 --force
+
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
         uses: softprops/action-gh-release@v2
