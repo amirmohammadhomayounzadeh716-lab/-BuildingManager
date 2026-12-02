@@ -288,9 +288,7 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 سایر | Other | أخرى | Diğer | Sonstige | Autre | 其他 | その他 | 기타
 وارد کردن اطلاعات قدیمی از فایل‌های JSON انجام نشد؛ جزئیات خطا: {} | Failed to import legacy JSON data; details: {} | فشل استيراد بيانات JSON القديمة؛ التفاصيل: {} | Eski JSON verileri içe aktarılamadı; ayrıntılar: {} | Alte JSON-Daten konnten nicht importiert werden; Details: {} | Échec de l’importation des anciennes données JSON ; détails : {} | 导入旧 JSON 数据失败；详情：{} | 旧 JSON データのインポートに失敗しました。詳細：{} | 이전 JSON 데이터를 가져오지 못했습니다. 세부 정보: {}
 مبلغ باید عدد صحیح باشد؛ اعشار مجاز نیست. | Amount must be a whole number; decimals are not allowed. | يجب أن يكون المبلغ عددًا صحيحًا؛ الكسور العشرية غير مسموح بها. | Tutar tam sayı olmalıdır; ondalık değerlere izin verilmez. | Der Betrag muss eine ganze Zahl sein; Dezimalstellen sind nicht zulässig. | Le montant doit être un nombre entier ; les décimales ne sont pas autorisées. | 金额必须为整数；不允许小数。 | 金額は整数である必要があります。小数は使用できません。 | 금액은 정수여야 하며 소수는 허용되지 않습니다.
-"""
-
-
+""" + r"""
 
 برای مشاهده‌ی توضیحات هر قسمت، روی عنوان آن کلیک کنید. | Click a section title to view its instructions. | انقر على عنوان القسم لعرض التعليمات. | Bölüm açıklamaları için başlığa tıklayın. | Klicken Sie auf einen Abschnittstitel. | Cliquez sur un titre de section. | 点击章节标题查看说明。 | 見出しをクリックして説明を表示します。 | 섹션 제목을 클릭해 안내를 확인하세요.
 شروع سریع و آشنایی با محیط برنامه | Quick start and overview | البدء السريع ونظرة عامة | Hızlı başlangıç ve genel bakış | Schnellstart und Übersicht | Démarrage rapide et aperçu | 快速开始与概览 | クイックスタートと概要 | 빠른 시작 및 개요
@@ -337,6 +335,7 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 عنوان درآمد الزامی است. | An income title is required. | عنوان الإيراد مطلوب. | Gelir başlığı gereklidir. | Ein Einnahmetitel ist erforderlich. | Le titre du revenu est obligatoire. | 收入标题为必填项。 | 収入のタイトルは必須です。 | 수입 제목은 필수입니다.
 نوع شارژ یا پرداختی معتبر نیست. | The charge or contribution type is invalid. | نوع الرسوم أو المساهمة غير صالح. | Aidat veya katkı türü geçersiz. | Die Gebühren- oder Beitragsart ist ungültig. | Le type de charge ou de contribution est invalide. | 费用或缴款类型无效。 | 管理費または拠出金の種類が無効です。 | 관리비 또는 분담금 유형이 올바르지 않습니다.
 ساختار فایل پشتیبان معتبر نیست. | The backup file structure is invalid. | بنية ملف النسخة الاحتياطية غير صالحة. | Yedek dosyasının yapısı geçersiz. | Die Struktur der Sicherungsdatei ist ungültig. | La structure du fichier de sauvegarde est invalide. | 备份文件结构无效。 | バックアップファイルの構造が無効です。 | 백업 파일 구조가 올바르지 않습니다.
+"""
 
 class I18n:
     def __init__(self):
