@@ -13,7 +13,7 @@ MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_HISTORY_MESSAGES = 20
 
 
-def _completion_url(endpoint, provider):
+def _completion_url(endpoint, provider, api_key=""):
     endpoint = (endpoint or "").strip().rstrip("/")
     if not endpoint:
         raise ValueError("آدرس سرویس باید مشخص باشد.")
@@ -72,7 +72,7 @@ def request_ai(prompt, provider="api", endpoint="", model="", api_key="", timeou
     api_key = (api_key or "").strip()
     if provider == "api" and not api_key:
         raise ValueError("برای سرویس ابری باید کلید API وارد شود.")
-    url = _completion_url(endpoint, provider)
+    url = _completion_url(endpoint, provider, api_key)
     outgoing = _normalize_messages(prompt, messages)
     try:
         timeout = max(1, min(int(timeout), 300))
