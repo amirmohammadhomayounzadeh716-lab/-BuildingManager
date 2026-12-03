@@ -1513,26 +1513,33 @@ class App(tk.Tk, ReportsMixin):
                 def finish():
                     nonlocal ai_busy
                     ai_busy = False
-                    send_button.configure(state="normal")
-                    test_button.configure(state="normal")
-                    if error is not None:
-                        ai_status.configure(text=T("ارتباط با سرویس ناموفق بود."))
-                        ai_append(T("خطا"), error)
-                    elif test:
-                        ai_status.configure(text=T("اتصال موفق بود."))
-                        ai_append(T("آزمایش اتصال"), answer)
-                    else:
-                        ai_messages.extend([{"role": "user", "content": prompt},
-                                            {"role": "assistant", "content": answer}])
-                        ai_messages[:] = ai_messages[-20:]
-                        ai_append(T("شما"), prompt)
-                        ai_append(T("دستیار"), answer)
-                        ai_prompt.delete("1.0", "end")
-                        ai_status.configure(text=T("پاسخ دریافت شد."))
+                    try:
+                        # The user may have left Settings while the network request was running.
+                        if not chat_box.winfo_exists():
+                            return
+                        send_button.configure(state="normal")
+                        test_button.configure(state="normal")
+                        if error is not None:
+                            ai_status.configure(text=T("ارتباط با سرویس ناموفق بود."))
+                            ai_append(T("خطا"), error)
+                        elif test:
+                            ai_status.configure(text=T("اتصال موفق بود."))
+                            ai_append(T("آزمایش اتصال"), answer)
+                        else:
+                            ai_messages.extend([{"role": "user", "content": prompt},
+                                                {"role": "assistant", "content": answer}])
+                            ai_messages[:] = ai_messages[-20:]
+                            ai_append(T("شما"), prompt)
+                            ai_append(T("دستیار"), answer)
+                            ai_prompt.delete("1.0", "end")
+                            ai_status.configure(text=T("پاسخ دریافت شد."))
+                    except tk.TclError:
+                        # The window may have been closed while the request was running.
+                        pass
                 try:
                     self.after(0, finish)
-                except tk.TclError:
-                    # The window may have been closed while the request was running.
+                except Exception:
+                    # Tk may already be shutting down; do not leak a worker-thread traceback.
                     pass
 
             threading.Thread(target=worker, daemon=True).start()
