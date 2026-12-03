@@ -44,6 +44,9 @@ jobs:
         run: |
           python -c "from building_manager.entrypoint import _self_test_jalali, _self_test_parse_money, _self_test_migrate_income_backfill, _validate_raw_i18n; _self_test_jalali(); _self_test_parse_money(); _self_test_migrate_income_backfill(); _validate_raw_i18n(); print('Core smoke tests passed')"
 
+      - name: Run AI provider unit tests
+        run: python -m unittest discover -s tests -v
+
       - name: Build application directory
         run: |
           pyinstaller --noconfirm --clean --onedir --windowed --name BuildingManager --collect-all reportlab --collect-all openpyxl --collect-all arabic_reshaper --collect-all bidi main.py
