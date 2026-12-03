@@ -1440,7 +1440,7 @@ class App(tk.Tk, ReportsMixin):
         ai_provider_var = tk.StringVar(value=db.get("ai_provider", "api"))
         ai_endpoint_var = tk.StringVar(value=db.get("ai_endpoint", "https://api.openai.com/v1"))
         ai_model_var = tk.StringVar(value=db.get("ai_model", "gpt-4o-mini"))
-        ai_key_var = tk.StringVar(value=db.get("ai_api_key", ""))
+        ai_key_var = tk.StringVar(value=getattr(self, "_ai_api_key", ""))
         ai_box = group(tabs[4], "اتصال اختیاری به سرویس هوش مصنوعی")
         row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(ai_box, textvariable=ai_enabled_var, values=["0", "1"], state="readonly", width=35))
         row(ai_box, 1, "نوع سرویس (api یا local)", ttk.Combobox(ai_box, textvariable=ai_provider_var, values=["api", "local"], state="readonly", width=35))
@@ -1448,7 +1448,7 @@ class App(tk.Tk, ReportsMixin):
         row(ai_box, 3, "نام مدل (Model)", ttk.Entry(ai_box, textvariable=ai_model_var, width=38))
         row(ai_box, 4, "کلید API", ttk.Entry(ai_box, textvariable=ai_key_var, width=38, show="*"))
         disclaimer = ("مدل محلی باید API سازگار با OpenAI ارائه کند؛ نمونه Ollama: http://127.0.0.1:11434/v1 . "
-                      "کلید API در دیتابیس محلی ذخیره می‌شود و رمزنگاری نشده است. "
+                      "کلید API فقط تا زمان بازبودن برنامه در حافظه نگهداری می‌شود و با بستن برنامه پاک می‌شود. "
                       "هیچ داده‌ای بدون ارسال صریح پیام به سرویس فرستاده نمی‌شود.")
         ttk.Label(tabs[4], text=T(disclaimer), wraplength=850,
                   justify="right" if rtl else "left").pack(anchor="e" if rtl else "w", padx=24, pady=8)
@@ -1623,6 +1623,8 @@ class App(tk.Tk, ReportsMixin):
             if values["account1_pdf"] == values["account2_pdf"]:
                 return self.error("نام نمایشی دو حساب در گزارش‌ها نباید یکسان باشد.")
             values.update({key: var.get() for key, var in export_sort_vars.items()})
+            # Keep credentials in memory only; never write the API key to SQLite.
+            self._ai_api_key = ai_key_var.get().strip()
             values.update({
                 "initial_export_balance": initial1, "initial_saman_balance": initial2,
                 "font_size": next((k for k, l in fonts if l == font_var.get()), "normal"),
@@ -1635,7 +1637,7 @@ class App(tk.Tk, ReportsMixin):
                 "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local") else "api",
                 "ai_endpoint": ai_endpoint_var.get().strip(),
                 "ai_model": ai_model_var.get().strip(),
-                "ai_api_key": ai_key_var.get().strip(),
+                "ai_api_key": "",
             })
             db.set_many(values)
             self.reload_preferences()
