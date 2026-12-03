@@ -221,6 +221,13 @@ class App(tk.Tk, ReportsMixin):
 
     def _build_ai_sidebar(self):
         """پنل کناری سراسری دستیار؛ با تغییر صفحه، گفت‌وگو حفظ می‌شود."""
+        old_rail = getattr(self, "ai_rail", None)
+        if old_rail is not None:
+            try:
+                if old_rail.winfo_exists():
+                    old_rail.destroy()
+            except tk.TclError:
+                pass
         enabled = self.db.get("ai_enabled", "0") == "1"
         self._ai_messages = getattr(self, "_ai_messages", [])
         self._ai_busy = getattr(self, "_ai_busy", False)
@@ -281,7 +288,7 @@ class App(tk.Tk, ReportsMixin):
         self._build_ai_sidebar()
         self.workspace.update_idletasks()
 
-    def _append_ai_chat(self, label, content, store=True):
+    def _append_ai_chat(self, label, content, store=True, role=None):
         output = getattr(self, "_ai_chat_output", None)
         if output is None or not output.winfo_exists():
             return
@@ -292,7 +299,7 @@ class App(tk.Tk, ReportsMixin):
         output.see("end")
         output.configure(state="disabled")
         if store:
-            self._ai_messages.append({"label": label, "content": content})
+            self._ai_messages.append({"label": label, "content": content, "role": role or "user"})
             self._ai_messages = self._ai_messages[-40:]
 
     def _clear_ai_sidebar_chat(self):
@@ -321,8 +328,8 @@ class App(tk.Tk, ReportsMixin):
         endpoint = self.db.get("ai_endpoint", "").strip()
         model = self.db.get("ai_model", "").strip()
         api_key = getattr(self, "_ai_api_key", "")
-        outgoing = [{"role": "assistant" if m["label"] == T("دستیار") else "user",
-                     "content": m["content"]} for m in self._ai_messages[-20:]]
+        outgoing = [{"role": m.get("role", "user"), "content": m["content"]}
+                    for m in self._ai_messages[-20:]]
         outgoing.append({"role": "user", "content": prompt})
         self._ai_busy = True
         self._ai_send_button.configure(state="disabled")
@@ -345,8 +352,8 @@ class App(tk.Tk, ReportsMixin):
                         self._ai_chat_status.configure(text=T("ارتباط با سرویس ناموفق بود."))
                         self._append_ai_chat(T("خطا"), error)
                     else:
-                        self._append_ai_chat(T("شما"), prompt)
-                        self._append_ai_chat(T("دستیار"), answer)
+                        self._append_ai_chat(T("شما"), prompt, role="user")
+                        self._append_ai_chat(T("دستیار"), answer, role="assistant")
                         self._ai_chat_input.delete("1.0", "end")
                         self._ai_chat_status.configure(text=T("پاسخ دریافت شد."))
                 except tk.TclError:
