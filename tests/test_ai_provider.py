@@ -42,6 +42,10 @@ class AIProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError): request_ai("hello", "api", "https://example.com/v1", "m")
         with self.assertRaisesRegex(ValueError, "HTTPS"): request_ai("hello", "api", "http://example.com/v1", "m", "key")
 
+    def test_local_remote_http_rejects_api_key(self):
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            request_ai("hello", "local", "http://192.168.1.20:11434/v1", "m", "key")
+
     def test_rejects_invalid_provider_and_endpoint(self):
         with self.assertRaises(ValueError): request_ai("hello", "other", "https://example.com/v1", "m", "key")
         with self.assertRaises(ValueError): request_ai("hello", "local", "file:///tmp/x", "m")
