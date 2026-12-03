@@ -24,6 +24,8 @@ def _completion_url(endpoint, provider):
         raise ValueError("آدرس سرویس نباید شامل نام کاربری، رمز، query یا fragment باشد.")
     if provider == "api" and parsed.scheme != "https":
         raise ValueError("برای سرویس ابری، آدرس امن HTTPS الزامی است.")
+    if api_key and parsed.scheme == "http" and parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+        raise ValueError("ارسال کلید به نشانی HTTP غیرمحلی امن نیست؛ از HTTPS استفاده کنید.")
     path = parsed.path.rstrip("/")
     if path.endswith("/chat/completions"):
         pass
