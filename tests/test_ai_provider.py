@@ -42,6 +42,12 @@ class AIProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError): request_ai("hello", "api", "https://example.com/v1", "m")
         with self.assertRaisesRegex(ValueError, "HTTPS"): request_ai("hello", "api", "http://example.com/v1", "m", "key")
 
+    @patch("building_manager.ai_provider.urllib.request.urlopen")
+    def test_local_loopback_http_may_use_local_key(self, mocked):
+        mocked.return_value = FakeResponse(json.dumps(self.response).encode())
+        request_ai("hello", "local", "http://127.0.0.1:11434/v1", "m", "local-key")
+        self.assertEqual(mocked.call_args.args[0].get_header("Authorization"), "Bearer local-key")
+
     def test_local_remote_http_rejects_api_key(self):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             request_ai("hello", "local", "http://192.168.1.20:11434/v1", "m", "key")
