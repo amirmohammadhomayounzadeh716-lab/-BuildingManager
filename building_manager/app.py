@@ -1,4 +1,6 @@
 from .reports import *
+import threading
+from .ai_provider import request_ai
 
 class App(tk.Tk, ReportsMixin):
     def __init__(self):
@@ -1347,10 +1349,10 @@ class App(tk.Tk, ReportsMixin):
         self.page_title(parent, T("تنظیمات پیشرفته ساختمان"))
         notebook = ttk.Notebook(parent)
         notebook.pack(fill="both", expand=True, padx=20, pady=10)
-        tabs = [ttk.Frame(notebook) for _ in range(4)]
-        labels = ["اطلاعات ساختمان", "تنظیمات ظاهری", "تنظیمات منطقی", "تنظیمات PDF و Excel"]
+        tabs = [ttk.Frame(notebook) for _ in range(5)]
+        labels = ["اطلاعات ساختمان", "تنظیمات ظاهری", "تنظیمات منطقی", "تنظیمات PDF و Excel", "هوش مصنوعی"]
         order = list(zip(tabs, labels))
-        # ترتیب زبانه‌ها ثابت است؛ تنظیمات PDF و Excel آخرین زبانه باقی می‌ماند.
+        # ترتیب زبانه‌ها ثابت است؛ تنظیمات PDF و Excel پیش از زبانه‌ی دستیار هوش مصنوعی قرار دارد.
         for frame, label in order:
             notebook.add(frame, text=T(label))
         db, rtl = self.db, i18n.rtl
@@ -1433,6 +1435,123 @@ class App(tk.Tk, ReportsMixin):
                                               ("نام کارت دوم (در خروجی PDF)", "account2_pdf")], 1):
             acc_vars[key] = tk.StringVar(value=db.get(key))
             row(box, index, label, ttk.Entry(box, textvariable=acc_vars[key], width=38, justify="right" if rtl else "left"))
+        # --- Optional AI assistant ---
+        ai_enabled_var = tk.StringVar(value=db.get("ai_enabled", "0"))
+        ai_provider_var = tk.StringVar(value=db.get("ai_provider", "api"))
+        ai_endpoint_var = tk.StringVar(value=db.get("ai_endpoint", "https://api.openai.com/v1"))
+        ai_model_var = tk.StringVar(value=db.get("ai_model", "gpt-4o-mini"))
+        ai_key_var = tk.StringVar(value=getattr(self, "_ai_api_key", ""))
+        ai_box = group(tabs[4], "اتصال اختیاری به سرویس هوش مصنوعی")
+        row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(ai_box, textvariable=ai_enabled_var, values=["0", "1"], state="readonly", width=35))
+        row(ai_box, 1, "نوع سرویس (api یا local)", ttk.Combobox(ai_box, textvariable=ai_provider_var, values=["api", "local"], state="readonly", width=35))
+        row(ai_box, 2, "آدرس سرویس (Endpoint)", ttk.Entry(ai_box, textvariable=ai_endpoint_var, width=48))
+        row(ai_box, 3, "نام مدل (Model)", ttk.Entry(ai_box, textvariable=ai_model_var, width=38))
+        row(ai_box, 4, "کلید API", ttk.Entry(ai_box, textvariable=ai_key_var, width=38, show="*"))
+        disclaimer = ("مدل محلی باید API سازگار با OpenAI ارائه کند؛ نمونه Ollama: http://127.0.0.1:11434/v1 . "
+                      "کلید API فقط تا زمان بازبودن برنامه در حافظه نگهداری می‌شود و با بستن برنامه پاک می‌شود. "
+                      "هیچ داده‌ای بدون ارسال صریح پیام به سرویس فرستاده نمی‌شود.")
+        ttk.Label(tabs[4], text=T(disclaimer), wraplength=850,
+                  justify="right" if rtl else "left").pack(anchor="e" if rtl else "w", padx=24, pady=8)
+        chat_box = ttk.LabelFrame(tabs[4], text=T("گفت‌وگو با دستیار"))
+        chat_box.pack(fill="both", expand=True, padx=20, pady=10)
+        ai_prompt = tk.Text(chat_box, height=4, wrap="word")
+        ai_prompt.pack(fill="x", padx=10, pady=8)
+        ai_response = tk.Text(chat_box, height=10, wrap="word", state="disabled")
+        ai_response.pack(fill="both", expand=True, padx=10, pady=8)
+        ai_status = ttk.Label(chat_box, text=T("ابتدا دستیار را فعال و تنظیمات را ذخیره کنید."),
+                              style="Muted.TLabel")
+        ai_status.pack(anchor="e" if rtl else "w", padx=10, pady=4)
+
+        # Chat history stays in memory only while this settings page is open.
+        ai_messages = []
+        ai_busy = False
+
+        def ai_append(label, value):
+            ai_response.configure(state="normal")
+            ai_response.insert("end", "{}:\n{}\n\n".format(label, value))
+            ai_response.see("end")
+            ai_response.configure(state="disabled")
+
+        def ai_clear():
+            ai_messages.clear()
+            ai_response.configure(state="normal")
+            ai_response.delete("1.0", "end")
+            ai_response.configure(state="disabled")
+            ai_status.configure(text=T("گفت‌وگو پاک شد."))
+
+        def ai_send(test=False):
+            nonlocal ai_busy
+            if ai_busy:
+                return
+            if not test and ai_enabled_var.get() != "1":
+                return self.warn("ابتدا دستیار هوش مصنوعی را فعال و تنظیمات را ذخیره کنید.")
+            prompt = "Reply with exactly: CONNECTION_OK" if test else ai_prompt.get("1.0", "end-1c").strip()
+            if not prompt:
+                return self.warn("ابتدا پیام خود را بنویسید.")
+            if len(prompt) > 12000:
+                return self.warn("پیام طولانی است؛ حداکثر ۱۲۰۰۰ نویسه مجاز است.")
+
+            # Read all Tk variables on the UI thread; the worker performs network I/O only.
+            provider = ai_provider_var.get()
+            endpoint = ai_endpoint_var.get().strip()
+            model = ai_model_var.get().strip()
+            api_key = ai_key_var.get().strip()
+            outgoing = None if test else (ai_messages[-20:] + [{"role": "user", "content": prompt}])
+            ai_busy = True
+            send_button.configure(state="disabled")
+            test_button.configure(state="disabled")
+            ai_status.configure(text=T("در حال دریافت پاسخ..."))
+
+            def worker():
+                answer = None
+                error = None
+                try:
+                    answer = request_ai(prompt, provider, endpoint, model, api_key, messages=outgoing)
+                except Exception as exc:
+                    error = str(exc)
+
+                def finish():
+                    nonlocal ai_busy
+                    ai_busy = False
+                    try:
+                        # The user may have left Settings while the network request was running.
+                        if not chat_box.winfo_exists():
+                            return
+                        send_button.configure(state="normal")
+                        test_button.configure(state="normal")
+                        if error is not None:
+                            ai_status.configure(text=T("ارتباط با سرویس ناموفق بود."))
+                            ai_append(T("خطا"), error)
+                        elif test:
+                            ai_status.configure(text=T("اتصال موفق بود."))
+                            ai_append(T("آزمایش اتصال"), answer)
+                        else:
+                            ai_messages.extend([{"role": "user", "content": prompt},
+                                                {"role": "assistant", "content": answer}])
+                            ai_messages[:] = ai_messages[-20:]
+                            ai_append(T("شما"), prompt)
+                            ai_append(T("دستیار"), answer)
+                            ai_prompt.delete("1.0", "end")
+                            ai_status.configure(text=T("پاسخ دریافت شد."))
+                    except tk.TclError:
+                        # The window may have been closed while the request was running.
+                        pass
+                try:
+                    self.after(0, finish)
+                except Exception:
+                    # Tk may already be shutting down; do not leak a worker-thread traceback.
+                    pass
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        ai_actions = ttk.Frame(chat_box)
+        ai_actions.pack(fill="x", padx=10, pady=8)
+        send_button = ttk.Button(ai_actions, text=T("ارسال پیام"), style="Accent.TButton", command=ai_send)
+        send_button.pack(side=side_start(), padx=4)
+        test_button = ttk.Button(ai_actions, text=T("آزمایش اتصال"), command=lambda: ai_send(test=True))
+        test_button.pack(side=side_start(), padx=4)
+        ttk.Button(ai_actions, text=T("پاک کردن گفت‌وگو"), command=ai_clear).pack(side=side_start(), padx=4)
+
         # --- سیاست شارژ واحد غیرفعال ---
         inactive_policy_opts = [
             ("same_month", T("از ابتدای همان ماه؛ دیگر شارژ نگیرد")),
@@ -1512,6 +1631,8 @@ class App(tk.Tk, ReportsMixin):
             if values["account1_pdf"] == values["account2_pdf"]:
                 return self.error("نام نمایشی دو حساب در گزارش‌ها نباید یکسان باشد.")
             values.update({key: var.get() for key, var in export_sort_vars.items()})
+            # Keep credentials in memory only; never write the API key to SQLite.
+            self._ai_api_key = ai_key_var.get().strip()
             values.update({
                 "initial_export_balance": initial1, "initial_saman_balance": initial2,
                 "font_size": next((k for k, l in fonts if l == font_var.get()), "normal"),
@@ -1520,6 +1641,11 @@ class App(tk.Tk, ReportsMixin):
                 "multi_account_enabled": next((k for k, l in multi_opts if l == multi_var.get()), "1"),
                 "inactive_unit_charge_policy": next(
                     (k for k, label in inactive_policy_opts if label == inactive_policy_var.get()), "next_month"),
+                "ai_enabled": "1" if ai_enabled_var.get() == "1" else "0",
+                "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local") else "api",
+                "ai_endpoint": ai_endpoint_var.get().strip(),
+                "ai_model": ai_model_var.get().strip(),
+                "ai_api_key": "",
             })
             db.set_many(values)
             self.reload_preferences()
