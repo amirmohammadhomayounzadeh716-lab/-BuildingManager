@@ -147,10 +147,12 @@ class App(tk.Tk, ReportsMixin):
             button = ttk.Button(nav_row, text=T(label), style="Nav.TButton", command=lambda k=key: self.show(k))
             button.pack(side="right" if i18n.rtl else "left", padx=3, pady=2)
             self.nav[key] = button
-        # محتوای صفحات معمولی اسکرول سراسری ندارد؛ صفحه‌ی خانه در render
-        # یک اسکرول موقت و مستقل می‌گیرد که با خروج از خانه کاملاً حذف می‌شود.
-        self.content = ttk.Frame(self, style="TFrame")
-        self.content.pack(side="top", fill="both", expand=True)
+        # ناحیه‌ی کاری: محتوای صفحه و پنل کناری دستیار در کنار هم قرار می‌گیرند.
+        self.workspace = ttk.Frame(self, style="TFrame")
+        self.workspace.pack(side="top", fill="both", expand=True)
+        self.content = ttk.Frame(self.workspace, style="TFrame")
+        self.content.pack(side="left", fill="both", expand=True)
+        self._build_ai_sidebar()
 
         # ویل موس فقط به نزدیک‌ترین کنترل اسکرول‌پذیرِ زیر نشانگر متصل می‌شود.
         # اگر زیر نشانگر اسکرولی وجود نداشته باشد، هیچ بخشی حرکت نمی‌کند.
@@ -216,6 +218,174 @@ class App(tk.Tk, ReportsMixin):
         except (tk.TclError, AttributeError, TypeError):
             return None
 
+
+    def _build_ai_sidebar(self):
+        """پنل کناری سراسری دستیار؛ با تغییر صفحه، گفت‌وگو حفظ می‌شود."""
+        enabled = self.db.get("ai_enabled", "0") == "1"
+        self._ai_messages = getattr(self, "_ai_messages", [])
+        self._ai_busy = getattr(self, "_ai_busy", False)
+        self._ai_sidebar_open = bool(getattr(self, "_ai_sidebar_open", False) and enabled)
+        self.ai_rail = ttk.Frame(self.workspace, style="Side.TFrame", width=360 if self._ai_sidebar_open else 42)
+        self.ai_rail.pack(side="right", fill="y")
+        self.ai_rail.pack_propagate(False)
+
+        if not enabled:
+            self._ai_sidebar_open = False
+            return
+
+        if not self._ai_sidebar_open:
+            ttk.Button(
+                self.ai_rail, text=T("دستیار هوش مصنوعی"),
+                command=self.toggle_ai_sidebar, width=4
+            ).pack(fill="y", expand=True, padx=3, pady=8)
+            return
+
+        header = ttk.Frame(self.ai_rail, style="Side.TFrame")
+        header.pack(fill="x", padx=8, pady=(8, 4))
+        ttk.Label(header, text=T("دستیار هوش مصنوعی"), style="SideTitle.TLabel").pack(side="right", fill="x", expand=True)
+        ttk.Button(header, text="×", width=3, command=self.toggle_ai_sidebar).pack(side="left")
+
+        self._ai_chat_output = tk.Text(
+            self.ai_rail, wrap="word", height=12, state="disabled",
+            font=(self.font_family, 9), relief="flat", padx=8, pady=8
+        )
+        self._ai_chat_output.pack(fill="both", expand=True, padx=8, pady=5)
+        for item in self._ai_messages:
+            self._append_ai_chat(item.get("label", ""), item.get("content", ""), store=False)
+
+        self._ai_chat_status = ttk.Label(
+            self.ai_rail, text=T("آماده دریافت پیام"),
+            style="SideSub.TLabel", wraplength=320
+        )
+        self._ai_chat_status.pack(fill="x", padx=10, pady=3)
+        self._ai_chat_input = tk.Text(
+            self.ai_rail, height=4, wrap="word",
+            font=(self.font_family, 9), padx=6, pady=5
+        )
+        self._ai_chat_input.pack(fill="x", padx=8, pady=5)
+        actions = ttk.Frame(self.ai_rail, style="Side.TFrame")
+        actions.pack(fill="x", padx=8, pady=(2, 8))
+        self._ai_send_button = ttk.Button(
+            actions, text=T("ارسال پیام"), style="Accent.TButton",
+            command=self._send_ai_sidebar_message
+        )
+        self._ai_send_button.pack(side="right", padx=3)
+        ttk.Button(actions, text=T("پاک کردن گفت‌وگو"),
+                   command=self._clear_ai_sidebar_chat).pack(side="left", padx=3)
+        if i18n.rtl:
+            self._ai_chat_output.tag_configure("right", justify="right")
+            self._ai_chat_input.tag_configure("right", justify="right")
+
+    def toggle_ai_sidebar(self):
+        self._ai_sidebar_open = not self._ai_sidebar_open
+        self._build_ai_sidebar()
+        self.workspace.update_idletasks()
+
+    def _append_ai_chat(self, label, content, store=True):
+        output = getattr(self, "_ai_chat_output", None)
+        if output is None or not output.winfo_exists():
+            return
+        output.configure(state="normal")
+        output.insert("end", "{}:\n{}\n\n".format(label, content))
+        if i18n.rtl:
+            output.tag_add("right", "end-{}c".format(len(str(content)) + len(str(label)) + 4), "end")
+        output.see("end")
+        output.configure(state="disabled")
+        if store:
+            self._ai_messages.append({"label": label, "content": content})
+            self._ai_messages = self._ai_messages[-40:]
+
+    def _clear_ai_sidebar_chat(self):
+        self._ai_messages = []
+        output = getattr(self, "_ai_chat_output", None)
+        if output is not None and output.winfo_exists():
+            output.configure(state="normal")
+            output.delete("1.0", "end")
+            output.configure(state="disabled")
+        status = getattr(self, "_ai_chat_status", None)
+        if status is not None and status.winfo_exists():
+            status.configure(text=T("گفت‌وگو پاک شد."))
+
+    def _send_ai_sidebar_message(self):
+        if getattr(self, "_ai_busy", False):
+            return
+        if self.db.get("ai_enabled", "0") != "1":
+            return self.warn("ابتدا دستیار هوش مصنوعی را فعال و تنظیمات را ذخیره کنید.")
+        prompt = self._ai_chat_input.get("1.0", "end-1c").strip()
+        if not prompt:
+            return self.warn("ابتدا پیام خود را بنویسید.")
+        if len(prompt) > 12000:
+            return self.warn("پیام طولانی است؛ حداکثر ۱۲۰۰۰ نویسه مجاز است.")
+
+        provider = self.db.get("ai_provider", "api")
+        endpoint = self.db.get("ai_endpoint", "").strip()
+        model = self.db.get("ai_model", "").strip()
+        api_key = getattr(self, "_ai_api_key", "")
+        outgoing = [{"role": "assistant" if m["label"] == T("دستیار") else "user",
+                     "content": m["content"]} for m in self._ai_messages[-20:]]
+        outgoing.append({"role": "user", "content": prompt})
+        self._ai_busy = True
+        self._ai_send_button.configure(state="disabled")
+        self._ai_chat_status.configure(text=T("در حال دریافت پاسخ..."))
+
+        def worker():
+            answer, error = None, None
+            try:
+                answer = request_ai(prompt, provider, endpoint, model, api_key, messages=outgoing)
+            except Exception as exc:
+                error = str(exc)
+
+            def finish():
+                self._ai_busy = False
+                try:
+                    if not self.winfo_exists() or not self._ai_chat_output.winfo_exists():
+                        return
+                    self._ai_send_button.configure(state="normal")
+                    if error is not None:
+                        self._ai_chat_status.configure(text=T("ارتباط با سرویس ناموفق بود."))
+                        self._append_ai_chat(T("خطا"), error)
+                    else:
+                        self._append_ai_chat(T("شما"), prompt)
+                        self._append_ai_chat(T("دستیار"), answer)
+                        self._ai_chat_input.delete("1.0", "end")
+                        self._ai_chat_status.configure(text=T("پاسخ دریافت شد."))
+                except tk.TclError:
+                    pass
+            try:
+                self.after(0, finish)
+            except Exception:
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _test_ai_connection(self, provider, endpoint, model, api_key, button, status):
+        button.configure(state="disabled")
+        status.configure(text=T("در حال آزمایش اتصال..."))
+
+        def worker():
+            error = None
+            try:
+                request_ai("Reply with exactly: CONNECTION_OK", provider, endpoint, model, api_key)
+            except Exception as exc:
+                error = str(exc)
+
+            def finish():
+                try:
+                    if not button.winfo_exists():
+                        return
+                    button.configure(state="normal")
+                    if error:
+                        status.configure(text=T("ارتباط با سرویس ناموفق بود."))
+                        self.error(error)
+                    else:
+                        status.configure(text=T("اتصال موفق بود."))
+                except tk.TclError:
+                    pass
+            try:
+                self.after(0, finish)
+            except Exception:
+                pass
+        threading.Thread(target=worker, daemon=True).start()
 
     def show(self, page):
         self.page = page
@@ -1452,105 +1622,19 @@ class App(tk.Tk, ReportsMixin):
                       "هیچ داده‌ای بدون ارسال صریح پیام به سرویس فرستاده نمی‌شود.")
         ttk.Label(tabs[4], text=T(disclaimer), wraplength=850,
                   justify="right" if rtl else "left").pack(anchor="e" if rtl else "w", padx=24, pady=8)
-        chat_box = ttk.LabelFrame(tabs[4], text=T("گفت‌وگو با دستیار"))
-        chat_box.pack(fill="both", expand=True, padx=20, pady=10)
-        ai_prompt = tk.Text(chat_box, height=4, wrap="word")
-        ai_prompt.pack(fill="x", padx=10, pady=8)
-        ai_response = tk.Text(chat_box, height=10, wrap="word", state="disabled")
-        ai_response.pack(fill="both", expand=True, padx=10, pady=8)
-        ai_status = ttk.Label(chat_box, text=T("ابتدا دستیار را فعال و تنظیمات را ذخیره کنید."),
-                              style="Muted.TLabel")
-        ai_status.pack(anchor="e" if rtl else "w", padx=10, pady=4)
-
-        # Chat history stays in memory only while this settings page is open.
-        ai_messages = []
-        ai_busy = False
-
-        def ai_append(label, value):
-            ai_response.configure(state="normal")
-            ai_response.insert("end", "{}:\n{}\n\n".format(label, value))
-            ai_response.see("end")
-            ai_response.configure(state="disabled")
-
-        def ai_clear():
-            ai_messages.clear()
-            ai_response.configure(state="normal")
-            ai_response.delete("1.0", "end")
-            ai_response.configure(state="disabled")
-            ai_status.configure(text=T("گفت‌وگو پاک شد."))
-
-        def ai_send(test=False):
-            nonlocal ai_busy
-            if ai_busy:
-                return
-            if not test and ai_enabled_var.get() != "1":
-                return self.warn("ابتدا دستیار هوش مصنوعی را فعال و تنظیمات را ذخیره کنید.")
-            prompt = "Reply with exactly: CONNECTION_OK" if test else ai_prompt.get("1.0", "end-1c").strip()
-            if not prompt:
-                return self.warn("ابتدا پیام خود را بنویسید.")
-            if len(prompt) > 12000:
-                return self.warn("پیام طولانی است؛ حداکثر ۱۲۰۰۰ نویسه مجاز است.")
-
-            # Read all Tk variables on the UI thread; the worker performs network I/O only.
-            provider = ai_provider_var.get()
-            endpoint = ai_endpoint_var.get().strip()
-            model = ai_model_var.get().strip()
-            api_key = ai_key_var.get().strip()
-            outgoing = None if test else (ai_messages[-20:] + [{"role": "user", "content": prompt}])
-            ai_busy = True
-            send_button.configure(state="disabled")
-            test_button.configure(state="disabled")
-            ai_status.configure(text=T("در حال دریافت پاسخ..."))
-
-            def worker():
-                answer = None
-                error = None
-                try:
-                    answer = request_ai(prompt, provider, endpoint, model, api_key, messages=outgoing)
-                except Exception as exc:
-                    error = str(exc)
-
-                def finish():
-                    nonlocal ai_busy
-                    ai_busy = False
-                    try:
-                        # The user may have left Settings while the network request was running.
-                        if not chat_box.winfo_exists():
-                            return
-                        send_button.configure(state="normal")
-                        test_button.configure(state="normal")
-                        if error is not None:
-                            ai_status.configure(text=T("ارتباط با سرویس ناموفق بود."))
-                            ai_append(T("خطا"), error)
-                        elif test:
-                            ai_status.configure(text=T("اتصال موفق بود."))
-                            ai_append(T("آزمایش اتصال"), answer)
-                        else:
-                            ai_messages.extend([{"role": "user", "content": prompt},
-                                                {"role": "assistant", "content": answer}])
-                            ai_messages[:] = ai_messages[-20:]
-                            ai_append(T("شما"), prompt)
-                            ai_append(T("دستیار"), answer)
-                            ai_prompt.delete("1.0", "end")
-                            ai_status.configure(text=T("پاسخ دریافت شد."))
-                    except tk.TclError:
-                        # The window may have been closed while the request was running.
-                        pass
-                try:
-                    self.after(0, finish)
-                except Exception:
-                    # Tk may already be shutting down; do not leak a worker-thread traceback.
-                    pass
-
-            threading.Thread(target=worker, daemon=True).start()
-
-        ai_actions = ttk.Frame(chat_box)
-        ai_actions.pack(fill="x", padx=10, pady=8)
-        send_button = ttk.Button(ai_actions, text=T("ارسال پیام"), style="Accent.TButton", command=ai_send)
-        send_button.pack(side=side_start(), padx=4)
-        test_button = ttk.Button(ai_actions, text=T("آزمایش اتصال"), command=lambda: ai_send(test=True))
-        test_button.pack(side=side_start(), padx=4)
-        ttk.Button(ai_actions, text=T("پاک کردن گفت‌وگو"), command=ai_clear).pack(side=side_start(), padx=4)
+        ai_test_status = ttk.Label(tabs[4], text=T("پس از ذخیره و فعال‌سازی، دستیار از نوار کناری همه‌ی صفحه‌ها در دسترس است."),
+                                   style="Muted.TLabel", wraplength=850,
+                                   justify="right" if rtl else "left")
+        ai_test_status.pack(anchor="e" if rtl else "w", padx=24, pady=(12, 4))
+        ai_test_button = ttk.Button(
+            tabs[4], text=T("آزمایش اتصال"),
+            command=lambda: self._test_ai_connection(
+                ai_provider_var.get(), ai_endpoint_var.get().strip(),
+                ai_model_var.get().strip(), ai_key_var.get().strip(),
+                ai_test_button, ai_test_status
+            )
+        )
+        ai_test_button.pack(anchor="e" if rtl else "w", padx=24, pady=8)
 
         # --- سیاست شارژ واحد غیرفعال ---
         inactive_policy_opts = [
