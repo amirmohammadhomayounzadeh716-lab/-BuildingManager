@@ -1524,6 +1524,7 @@ class App(tk.Tk, ReportsMixin):
                     else:
                         ai_messages.extend([{"role": "user", "content": prompt},
                                             {"role": "assistant", "content": answer}])
+                        ai_messages[:] = ai_messages[-20:]
                         ai_append(T("شما"), prompt)
                         ai_append(T("دستیار"), answer)
                         ai_prompt.delete("1.0", "end")
