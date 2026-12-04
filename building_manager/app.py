@@ -6,6 +6,7 @@ from .ai_chat import AIChatWindow
 class App(tk.Tk, ReportsMixin):
     def __init__(self):
         super().__init__()
+        self._install_clipboard_shortcuts()
         self.db = Database()
         self._ai_chat_window = None
         i18n.set_language(self.db.get("language"))
@@ -21,6 +22,142 @@ class App(tk.Tk, ReportsMixin):
         self.style = ttk.Style(self)
         self.style.theme_use("clam")
         self.reload_preferences(first=True)
+
+
+    def _install_clipboard_shortcuts(self):
+        """Install consistent clipboard shortcuts and a context menu for text controls."""
+        tag = "BuildingManagerClipboard"
+        self._clipboard_tag = tag
+        for sequence, action in (
+            ("<Control-c>", "copy"), ("<Control-C>", "copy"),
+            ("<Control-x>", "cut"), ("<Control-X>", "cut"),
+            ("<Control-v>", "paste"), ("<Control-V>", "paste"),
+            ("<Control-a>", "select_all"), ("<Control-A>", "select_all"),
+            ("<Control-Insert>", "copy"), ("<Shift-Insert>", "paste"),
+            ("<Shift-Delete>", "cut"),
+        ):
+            self.bind_class(tag, sequence,
+                            lambda event, op=action: self._clipboard_action(event, op))
+        self.bind_all("<FocusIn>", self._clipboard_attach, add="+")
+        self.bind_all("<Button-3>", self._clipboard_context_menu, add="+")
+        self._clipboard_menu = tk.Menu(self, tearoff=0)
+        self._clipboard_menu.add_command(label=T("برش"), command=lambda: self._clipboard_action_for_focus("cut"))
+        self._clipboard_menu.add_command(label=T("کپی"), command=lambda: self._clipboard_action_for_focus("copy"))
+        self._clipboard_menu.add_command(label=T("پیست"), command=lambda: self._clipboard_action_for_focus("paste"))
+        self._clipboard_menu.add_separator()
+        self._clipboard_menu.add_command(label=T("انتخاب همه"), command=lambda: self._clipboard_action_for_focus("select_all"))
+
+    def _clipboard_attach(self, event):
+        widget = event.widget
+        try:
+            if widget.winfo_class() not in {"Entry", "TEntry", "Text", "TCombobox", "TSpinbox", "Listbox"}:
+                return
+            tags = widget.bindtags()
+            if self._clipboard_tag not in tags:
+                widget.bindtags((tags[0], self._clipboard_tag, *tags[1:]))
+        except (tk.TclError, AttributeError):
+            pass
+
+    def _clipboard_editable(self, widget):
+        try:
+            state = str(widget.cget("state"))
+        except (tk.TclError, AttributeError):
+            state = "normal"
+        return state not in {"disabled", "readonly"}
+
+    def _clipboard_get_selection(self, widget):
+        if isinstance(widget, tk.Text):
+            ranges = widget.tag_ranges("sel")
+            return widget.get(ranges[0], ranges[1]) if len(ranges) >= 2 else ""
+        if isinstance(widget, tk.Listbox):
+            return "\n".join(widget.get(index) for index in widget.curselection())
+        try:
+            return widget.selection_get()
+        except (tk.TclError, AttributeError):
+            return ""
+
+    def _clipboard_action(self, event, action):
+        widget = event.widget
+        self._clipboard_action_on(widget, action)
+        return "break"
+
+    def _clipboard_action_for_focus(self, action):
+        widget = getattr(self, "_clipboard_context_target", None) or self.focus_get()
+        if widget is not None:
+            self._clipboard_action_on(widget, action)
+
+    def _clipboard_action_on(self, widget, action):
+        if widget is None:
+            return
+        try:
+            is_text = isinstance(widget, tk.Text)
+            is_list = isinstance(widget, tk.Listbox)
+            is_entry = isinstance(widget, (tk.Entry, ttk.Entry, ttk.Combobox, ttk.Spinbox))
+            if not (is_text or is_list or is_entry):
+                return
+            editable = self._clipboard_editable(widget)
+            if action == "copy":
+                selected = self._clipboard_get_selection(widget)
+                if selected:
+                    self.clipboard_clear()
+                    self.clipboard_append(selected)
+                return
+            if action == "select_all":
+                if is_text:
+                    widget.tag_add("sel", "1.0", "end-1c")
+                    widget.mark_set("insert", "end-1c")
+                elif is_list:
+                    widget.selection_set(0, "end")
+                else:
+                    widget.selection_range(0, "end")
+                    widget.icursor("end")
+                return
+            if not editable:
+                return
+            if action == "cut":
+                selected = self._clipboard_get_selection(widget)
+                if not selected:
+                    return
+                self.clipboard_clear()
+                self.clipboard_append(selected)
+                if is_text:
+                    widget.delete("sel.first", "sel.last")
+                elif is_list:
+                    for index in reversed(widget.curselection()):
+                        widget.delete(index)
+                else:
+                    widget.delete("sel.first", "sel.last")
+                return
+            if action == "paste":
+                try:
+                    value = self.clipboard_get()
+                except tk.TclError:
+                    return
+                if is_text:
+                    if widget.tag_ranges("sel"):
+                        widget.delete("sel.first", "sel.last")
+                    widget.insert("insert", value)
+                elif is_list:
+                    widget.insert("active", value)
+                else:
+                    try:
+                        widget.delete("sel.first", "sel.last")
+                    except tk.TclError:
+                        pass
+                    widget.insert("insert", value)
+        except (tk.TclError, AttributeError, TypeError):
+            return
+
+    def _clipboard_context_menu(self, event):
+        widget = event.widget
+        try:
+            if widget.winfo_class() not in {"Entry", "TEntry", "Text", "TCombobox", "TSpinbox", "Listbox"}:
+                return
+            self._clipboard_context_target = widget
+            self._clipboard_menu.tk_popup(event.x_root, event.y_root)
+            return "break"
+        except tk.TclError:
+            return
 
     def _show_import_warning(self):
         # کد خطا باید از ERROR_MESSAGES خوانده شود، نه از جدول ترجمه‌ی متن‌های UI.
