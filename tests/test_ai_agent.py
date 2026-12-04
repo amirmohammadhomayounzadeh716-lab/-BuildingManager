@@ -101,6 +101,29 @@ class AIAgentDatabaseActionTests(unittest.TestCase):
                 "title": "", "amount": -1, "paid_at": "1405/01/01"
             })
 
+    def test_debtors_and_unit_specific_assessment(self):
+        unit = execute_action(self.app, "create_unit", {
+            "number": "31", "floor": "1", "status": "owner",
+            "owner": "مالک آزمایشی", "active": True
+        })
+        uid = unit["unit_id"]
+        execute_action(self.app, "set_assessment", {
+            "kind": "charge", "year": 1405, "month": 1, "amount": 1000
+        })
+        debtors = execute_action(self.app, "list_debtors", {
+            "kind": "charge", "year": 1405, "month": 1
+        })
+        self.assertEqual(debtors["count"], 1)
+        self.assertEqual(debtors["items"][0]["balance"], 1000)
+        execute_action(self.app, "set_unit_assessment", {
+            "unit_id": uid, "kind": "charge", "year": 1405,
+            "month": 1, "amount": 500
+        })
+        debtors = execute_action(self.app, "list_debtors", {
+            "kind": "charge", "year": 1405, "month": 1
+        })
+        self.assertEqual(debtors["items"][0]["balance"], 500)
+
 
 if __name__ == "__main__":
     unittest.main()
