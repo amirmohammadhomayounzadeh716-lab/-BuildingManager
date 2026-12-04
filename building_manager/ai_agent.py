@@ -303,6 +303,8 @@ def execute_action(app, action, args):
     if action == "rename_category":
         old_name = _text(args, "old", "نام فعلی دسته‌بندی")
         new_name = _text(args, "new", "نام جدید دسته‌بندی")
+        if old_name == "سایر":
+            raise ValueError("دسته‌بندی پیش‌فرض سایر قابل تغییر نام نیست.")
         if old_name not in db.categories():
             raise ValueError("دسته‌بندی پیدا نشد.")
         if new_name in db.categories():
@@ -312,6 +314,8 @@ def execute_action(app, action, args):
         return {"renamed": True, "old": old_name, "new": new_name}
     if action == "delete_category":
         name = _text(args, "name", "نام دسته‌بندی")
+        if name == "سایر":
+            raise ValueError("دسته‌بندی پیش‌فرض سایر قابل حذف نیست.")
         if name not in db.categories():
             raise ValueError("دسته‌بندی پیدا نشد.")
         used = db.category_usage(name)
@@ -331,6 +335,8 @@ def execute_action(app, action, args):
     if action == "rename_income_source":
         old_name = _text(args, "old", "نام فعلی منبع درآمد")
         new_name = _text(args, "new", "نام جدید منبع درآمد")
+        if old_name == "سایر":
+            raise ValueError("منبع درآمد پیش‌فرض سایر قابل تغییر نام نیست.")
         if old_name not in db.income_sources():
             raise ValueError("منبع درآمد پیدا نشد.")
         if new_name in db.income_sources():
@@ -340,6 +346,8 @@ def execute_action(app, action, args):
         return {"renamed": True, "old": old_name, "new": new_name}
     if action == "delete_income_source":
         name = _text(args, "name", "نام منبع درآمد")
+        if name == "سایر":
+            raise ValueError("منبع درآمد پیش‌فرض سایر قابل حذف نیست.")
         if name not in db.income_sources():
             raise ValueError("منبع درآمد پیدا نشد.")
         used = db.income_source_usage(name)
