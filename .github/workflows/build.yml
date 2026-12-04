@@ -12,6 +12,7 @@ on:
       - fix/v18.8
       - v18.8
       - release/18.9
+      - release/19
     tags:
       - "v*"
 
@@ -59,10 +60,12 @@ jobs:
         run: |
           if ($env:GITHUB_REF_NAME -match '^v(\d+\.\d+(?:\.\d+)?)$') {
             $env:APP_VERSION = $Matches[1]
+          } elseif ($env:GITHUB_REF -eq 'refs/heads/release/19') {
+            $env:APP_VERSION = '19'
           } elseif ($env:GITHUB_REF -eq 'refs/heads/release/18.9') {
             $env:APP_VERSION = '18.9'
           } else {
-            $env:APP_VERSION = '18.8'
+            $env:APP_VERSION = '19'
           }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
 
@@ -83,6 +86,13 @@ jobs:
           git tag -f v18.8 $env:GITHUB_SHA
           git push origin refs/tags/v18.8 --force
 
+      - name: Point v19 tag at the validated release commit
+        if: github.ref == 'refs/heads/release/19'
+        shell: pwsh
+        run: |
+          git tag -f v19 $env:GITHUB_SHA
+          git push origin refs/tags/v19 --force
+
       - name: Point v18.9 tag at the validated release commit
         if: github.ref == 'refs/heads/release/18.9'
         shell: pwsh
@@ -91,35 +101,39 @@ jobs:
           git push origin refs/tags/v18.9 --force
 
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
+        if: github.ref == 'refs/heads/release/19' || github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
         uses: softprops/action-gh-release@v2
         with:
-          name: BuildingManager ${{ github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name }} | نسخه ${{ github.ref == 'refs/heads/release/18.9' && '18.9' || github.ref_name }}
-          tag_name: ${{ github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name }}
+          name: BuildingManager ${{ github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name) }} | نسخه ${{ github.ref == 'refs/heads/release/19' && '19' || (github.ref == 'refs/heads/release/18.9' && '18.9' || github.ref_name) }}
+          tag_name: ${{ github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name) }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: false
           body: |
             ## فارسی
 
-            ### اصلاحات نسخه 18.9
-            - رفع خطای نحوی جدول ترجمه‌ها که اجرای برنامه و ساخت ویندوز را متوقف می‌کرد.
-            - حفظ متن‌های راهنما و پیام‌های خطای چندزبانه در جدول ترجمه.
-            - موفقیت کامپایل، آزمون‌های اصلی و ساخت نصب‌کننده ویندوز در CI.
+            ### قابلیت‌ها و اصلاحات نسخه 19
+            - افزودن پنجره مستقل دستیار هوش مصنوعی با تاریخچه گفت‌وگوهای ذخیره‌شده در SQLite.
+            - نمایش دکمه دستیار فقط هنگام فعال‌بودن آن در تنظیمات.
+            - پشتیبانی از سرویس API و مدل محلی سازگار با OpenAI.
+            - هماهنگی ظاهر پنجره با حالت روشن و تاریک و ترجمه‌های چندزبانه.
+            - حفظ اصلاحات نسخه 18.9 در ترجمه‌ها و مدیریت خطا.
 
             ### دریافت و نصب
-            فایل نصب ویندوز را از بخش Assets همین انتشار دریافت کنید.
+            فایل BuildingManager_Setup.exe را از بخش Assets همین انتشار دریافت کنید.
 
             ---
 
             ## English
 
-            ### BuildingManager 18.9 fixes
-            - Fixed a translation-table syntax error that blocked startup and Windows packaging.
-            - Kept help text and multilingual error messages inside the translation table.
-            - Python compilation, core smoke tests, and Windows installer build passed in CI.
+            ### BuildingManager 19 features and fixes
+            - Added a separate AI assistant window with SQLite-backed chat history.
+            - The assistant button appears only when the feature is enabled.
+            - Supports API services and OpenAI-compatible local models.
+            - Improved light/dark appearance and multilingual UI translations.
+            - Includes the translation and error-handling fixes from 18.9.
 
             ### Download and install
-            Download the Windows installer from this release's Assets section.
+            Download BuildingManager_Setup.exe from this release's Assets section.
           overwrite_files: true
           files: dist/BuildingManager_Setup.exe
         env:
