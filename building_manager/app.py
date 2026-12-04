@@ -47,6 +47,18 @@ class App(tk.Tk, ReportsMixin):
         self._clipboard_menu.add_separator()
         self._clipboard_menu.add_command(label=T("انتخاب همه"), command=lambda: self._clipboard_action_for_focus("select_all"))
 
+    def _refresh_clipboard_menu_labels(self):
+        menu = getattr(self, "_clipboard_menu", None)
+        if menu is None:
+            return
+        for index, label in enumerate((T("برش"), T("کپی"), T("پیست"), None, T("انتخاب همه"))):
+            if label is None:
+                continue
+            try:
+                menu.entryconfigure(index, label=label)
+            except tk.TclError:
+                pass
+
     def _clipboard_attach(self, event):
         widget = event.widget
         try:
@@ -185,6 +197,7 @@ class App(tk.Tk, ReportsMixin):
     def reload_preferences(self, first=False):
         """زبان، تم و اندازه‌ی قلم را از تنظیمات می‌خواند و کل پنجره را دوباره می‌سازد."""
         i18n.set_language(self.db.get("language"))
+        self._refresh_clipboard_menu_labels()
         # تغییر زبان در تنظیمات باید فونت پیش‌فرض را نیز هم‌زمان به‌روزرسانی کند.
         self.font_family = self._pick_font()
         self.apply_theme()
