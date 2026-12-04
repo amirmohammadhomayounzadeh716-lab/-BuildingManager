@@ -331,7 +331,7 @@ class AIChatWindow:
         self.pending_action = result
         progress = result["message"] or T("عملیات پیشنهادی آماده بررسی است.")
         self._append_activity("مرحله {}: {}".format(self.step_count, progress))
-        self._set_action_preview(action_preview(result["action"], result["arguments"]))
+        self._set_action_preview(action_preview(result["action"], result["arguments"], self.app))
         self.status.configure(text=T("برای اجرای این مرحله تأیید کنید یا آن را رد کنید."))
 
     def approve_action(self):
