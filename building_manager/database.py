@@ -99,6 +99,21 @@ class Database:
             title TEXT NOT NULL, category TEXT DEFAULT 'سایر', amount INTEGER NOT NULL,
             received_at TEXT NOT NULL, source TEXT DEFAULT '', notes TEXT DEFAULT '',
             account INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS ai_conversations (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL DEFAULT 'گفت‌وگوی جدید',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS ai_messages (
+            id INTEGER PRIMARY KEY,
+            conversation_id INTEGER NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE,
+            role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation
+            ON ai_messages(conversation_id, id);
+        CREATE INDEX IF NOT EXISTS idx_ai_conversations_updated
+            ON ai_conversations(updated_at DESC, id DESC);
         CREATE INDEX IF NOT EXISTS idx_payments_ym ON payments(year, month);
         CREATE INDEX IF NOT EXISTS idx_expenses_ym ON expenses(year, month);
         """)
@@ -406,6 +421,51 @@ class Database:
             self.conn.close()
         except sqlite3.Error:
             pass
+
+    # ---------------- تاریخچه‌ی دستیار هوش مصنوعی ----------------
+    def ai_list_conversations(self):
+        return self.q(
+            "SELECT id, title, created_at, updated_at "
+            "FROM ai_conversations ORDER BY updated_at DESC, id DESC"
+        )
+
+    def ai_create_conversation(self, title="گفت‌وگوی جدید"):
+        cur = self.exe(
+            "INSERT INTO ai_conversations(title) VALUES(?)",
+            (str(title or "گفت‌وگوی جدید").strip()[:80],),
+        )
+        return cur.lastrowid
+
+    def ai_get_messages(self, conversation_id):
+        return self.q(
+            "SELECT id, role, content, created_at FROM ai_messages "
+            "WHERE conversation_id=? ORDER BY id",
+            (int(conversation_id),),
+        )
+
+    def ai_add_message(self, conversation_id, role, content):
+        if role not in ("user", "assistant"):
+            raise ValueError("invalid-ai-message-role")
+        self.exe(
+            "INSERT INTO ai_messages(conversation_id, role, content) VALUES(?,?,?)",
+            (int(conversation_id), role, str(content)),
+        )
+        self.exe(
+            "UPDATE ai_conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?",
+            (int(conversation_id),),
+        )
+
+    def ai_rename_conversation(self, conversation_id, title):
+        self.exe(
+            "UPDATE ai_conversations SET title=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+            (str(title or "گفت‌وگوی جدید").strip()[:80], int(conversation_id)),
+        )
+
+    def ai_delete_conversation(self, conversation_id):
+        self.exe(
+            "DELETE FROM ai_conversations WHERE id=?",
+            (int(conversation_id),),
+        )
 
     # ---------------- تنظیمات ----------------
     def get(self, key, default=_UNSET):
