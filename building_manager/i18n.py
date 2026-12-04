@@ -372,10 +372,10 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 برای ارسال سریع از Ctrl+Enter استفاده کنید. | Press Ctrl+Enter to send quickly. | اضغط على Ctrl+Enter للإرسال بسرعة. | Hızlı göndermek için Ctrl+Enter tuşlarına basın. | Zum schnellen Senden Ctrl+Enter drücken. | Appuyez sur Ctrl+Entrée pour envoyer rapidement. | 按 Ctrl+Enter 快速发送。 | Ctrl+Enter で素早く送信できます。 | Ctrl+Enter를 눌러 빠르게 보내세요.
 برای نمایش دستیار، آن را فعال و تنظیمات را ذخیره کنید. | Enable the assistant and save settings to display it. | فعّل المساعد واحفظ الإعدادات لعرضه. | Asistanı görüntülemek için etkinleştirip ayarları kaydedin. | Aktivieren Sie den Assistenten und speichern Sie die Einstellungen, um ihn anzuzeigen. | Activez l’assistant et enregistrez les paramètres pour l’afficher. | 启用助手并保存设置以显示它。 | アシスタントを表示するには、有効にして設定を保存してください。 | 도우미를 표시하려면 활성화하고 설정을 저장하세요.
 در حال آزمایش اتصال... | Testing connection... | جارٍ اختبار الاتصال... | Bağlantı test ediliyor... | Verbindung wird getestet... | Test de la connexion... | 正在测试连接... | 接続をテストしています... | 연결 테스트 중...
-در حال دریافت پاسخ... | Receiving response... | جارٍ تلقي الرد... | Yanıt alınıyor... | Antwort wird empfangen... | Réception de la réponse... | 正在接收回复... | 応答を受信しています... | 응답 받는 중...
-پاسخ دریافت شد. | Response received. | تم استلام الرد. | Yanıt alındı. | Antwort erhalten. | Réponse reçue. | 已收到回复。 | 応答を受信しました。 | 응답을 받았습니다.
-ارتباط با سرویس ناموفق بود. | Service connection failed. | فشل الاتصال بالخدمة. | Hizmet bağlantısı başarısız oldu. | Verbindung zum Dienst fehlgeschlagen. | Échec de la connexion au service. | 服务连接失败。 | サービスへの接続に失敗しました。 | 서비스 연결에 실패했습니다.
-پیام طولانی است؛ حداکثر ۱۲۰۰۰ نویسه مجاز است. | Message is too long; maximum 12,000 characters. | الرسالة طويلة جدًا؛ الحد الأقصى 12000 حرف. | Mesaj çok uzun; en fazla 12.000 karakter. | Die Nachricht ist zu lang; maximal 12.000 Zeichen. | Le message est trop long ; 12 000 caractères maximum. | 消息过长；最多 12,000 个字符。 | メッセージが長すぎます。最大12,000文字です。 | 메시지가 너무 깁니다. 최대 12,000자입니다.
+
+
+
+
 آدرس سرویس و نام مدل را وارد کنید. | Enter the service endpoint and model name. | أدخل عنوان الخدمة واسم النموذج. | Hizmet adresini ve model adını girin. | Geben Sie Dienstadresse und Modellnamen ein. | Saisissez l’adresse du service et le nom du modèle. | 输入服务地址和模型名称。 | サービスのエンドポイントとモデル名を入力してください。 | 서비스 주소와 모델 이름을 입력하세요.
 """
 
