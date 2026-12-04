@@ -378,42 +378,23 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 
 
 # تنظیمات ساختمان و پیام‌های استاندارد رابط کاربری
-مشخصات کلی ساختمان | General building information | المعلومات العامة للمبنى | Genel bina bilgileri | Allgemeine Gebäudeinformationen | Informations générales du bâtiment | 楼宇基本信息 | 建物の基本情報 | 건물 기본 정보
 نام ساختمان | Building name | اسم المبنى | Bina adı | Gebäudename | Nom du bâtiment | 楼宇名称 | 建物名 | 건물 이름
 آدرس | Address | العنوان | Adres | Adresse | Adresse | 地址 | 住所 | 주소
 نام مدیر | Manager name | اسم المدير | Yönetici adı | Name des Verwalters | Nom du gestionnaire | 管理员姓名 | 管理者名 | 관리자 이름
 تلفن مدیر | Manager phone | هاتف المدير | Yönetici telefonu | Telefonnummer des Verwalters | Téléphone du gestionnaire | 管理员电话 | 管理者の電話番号 | 관리자 전화번호
-موجودی اولیه کارت اول | Initial balance of account 1 | الرصيد الأولي للحساب الأول | 1. hesabın başlangıç bakiyesi | Anfangssaldo von Konto 1 | Solde initial du compte 1 | 账户一初始余额 | 口座1の初期残高 | 계정 1 초기 잔액
-موجودی اولیه کارت دوم | Initial balance of account 2 | الرصيد الأولي للحساب الثاني | 2. hesabın başlangıç bakiyesi | Anfangssaldo von Konto 2 | Solde initial du compte 2 | 账户二初始余额 | 口座2の初期残高 | 계정 2 초기 잔액
-تنظیمات ظاهری نرم‌افزار | Appearance settings | إعدادات المظهر | Görünüm ayarları | Darstellungseinstellungen | Paramètres d’apparence | 外观设置 | 外観設定 | 모양 설정
 تنظیمات منطقی | General settings | الإعدادات العامة | Genel ayarlar | Allgemeine Einstellungen | Paramètres généraux | 常规设置 | 一般設定 | 일반 설정
 تنظیمات PDF و Excel | PDF and Excel settings | إعدادات PDF وExcel | PDF ve Excel ayarları | PDF- und Excel-Einstellungen | Paramètres PDF et Excel | PDF 和 Excel 设置 | PDF・Excel設定 | PDF 및 Excel 설정
 اطلاعات ساختمان | Building information | معلومات المبنى | Bina bilgileri | Gebäudeinformationen | Informations sur le bâtiment | 楼宇信息 | 建物情報 | 건물 정보
 اندازه قلم (Font Size) | Font size | حجم الخط | Yazı tipi boyutu | Schriftgröße | Taille de police | 字体大小 | フォントサイズ | 글꼴 크기
 حالت نمایش (Appearance) | Appearance | المظهر | Görünüm | Darstellung | Apparence | 外观 | 外観 | 모양
 زبان رابط کاربری (Language) | Interface language | لغة الواجهة | Arayüz dili | Oberflächensprache | Langue de l’interface | 界面语言 | インターフェース言語 | 인터페이스 언어
-عادی (Normal) | Normal | عادي | Normal | Normal | Normal | 普通 | 標準 | 보통
-بزرگ (Large) | Large | كبير | Büyük | Groß | Grande | 大 | 大 | 크게
-مدیریت حساب‌ها و کارت‌های مالی | Account and financial card management | إدارة الحسابات والبطاقات المالية | Hesap ve finans kartı yönetimi | Verwaltung von Konten und Finanzkarten | Gestion des comptes et cartes financières | 账户和财务卡管理 | 口座と金融カードの管理 | 계정 및 금융 카드 관리
-وضعیت چندحسابی | Multiple-account status | حالة تعدد الحسابات | Çoklu hesap durumu | Mehrkontenstatus | État multi-comptes | 多账户状态 | 複数口座の状態 | 다중 계정 상태
 نام کارت اول (برنامه) | Account 1 name (in app) | اسم الحساب الأول (في التطبيق) | 1. hesap adı (uygulamada) | Name von Konto 1 (in der App) | Nom du compte 1 (dans l’application) | 账户一名称（应用内） | 口座1の名前（アプリ内） | 계정 1 이름 (앱)
 نام کارت اول (در خروجی PDF) | Account 1 name (in PDF export) | اسم الحساب الأول (في ملف PDF) | 1. hesap adı (PDF çıktısında) | Name von Konto 1 (im PDF-Export) | Nom du compte 1 (dans l’export PDF) | 账户一名称（PDF 导出） | 口座1の名前（PDF出力） | 계정 1 이름 (PDF 내보내기)
 نام کارت دوم (برنامه) | Account 2 name (in app) | اسم الحساب الثاني (في التطبيق) | 2. hesap adı (uygulamada) | Name von Konto 2 (in der App) | Nom du compte 2 (dans l’application) | 账户二名称（应用内） | 口座2の名前（アプリ内） | 계정 2 이름 (앱)
 نام کارت دوم (در خروجی PDF) | Account 2 name (in PDF export) | اسم الحساب الثاني (في ملف PDF) | 2. hesap adı (PDF çıktısında) | Name von Konto 2 (im PDF-Export) | Nom du compte 2 (im PDF-Export) | 账户二名称（PDF 导出） | 口座2の名前（PDF出力） | 계정 2 이름 (PDF 내보내기)
-اتصال اختیاری به سرویس هوش مصنوعی | Optional AI service connection | اتصال اختياري بخدمة الذكاء الاصطناعي | İsteğe bağlı yapay zekâ hizmeti bağlantısı | Optionale Verbindung zum KI-Dienst | Connexion facultative au service d’IA | 可选 AI 服务连接 | AIサービスへの任意接続 | 선택적 AI 서비스 연결
-فعال بودن دستیار (1=فعال، 0=خاموش) | Enable assistant (1=on, 0=off) | تفعيل المساعد (1=تشغيل، 0=إيقاف) | Asistanı etkinleştir (1=açık, 0=kapalı) | Assistent aktivieren (1=ein, 0=aus) | Activer l’assistant (1=activé, 0=désactivé) | 启用助手（1=开，0=关） | アシスタントを有効化（1=オン、0=オフ） | 도우미 활성화 (1=켜기, 0=끄기)
-نوع سرویس (api یا local) | Service type (api or local) | نوع الخدمة (api أو local) | Hizmet türü (api veya local) | Diensttyp (api oder local) | Type de service (api ou local) | 服务类型（api 或 local） | サービスの種類（api または local） | 서비스 유형 (api 또는 local)
-آدرس سرویس (Endpoint) | Service endpoint | عنوان الخدمة | Hizmet uç noktası | Dienst-Endpunkt | Point de terminaison du service | 服务端点 | サービスエンドポイント | 서비스 엔드포인트
-نام مدل (Model) | Model name | اسم النموذج | Model adı | Modellname | Nom du modèle | 模型名称 | モデル名 | 모델 이름
-کلید API | API key | مفتاح API | API anahtarı | API-Schlüssel | Clé API | API 密钥 | API キー | API 키
-آزمایش اتصال | Test connection | اختبار الاتصال | Bağlantıyı test et | Verbindung testen | Tester la connexion | 测试连接 | 接続テスト | 연결 테스트
-اتصال موفق بود. | Connection successful. | تم الاتصال بنجاح. | Bağlantı başarılı. | Verbindung erfolgreich. | Connexion réussie. | 连接成功。 | 接続に成功しました。 | 연결에 성공했습니다.
-ارتباط با سرویس ناموفق بود. | Service connection failed. | فشل الاتصال بالخدمة. | Hizmet bağlantısı başarısız oldu. | Verbindung zum Dienst fehlgeschlagen. | Échec de la connexion au service. | 服务连接失败。 | サービスへの接続に失敗しました。 | 서비스 연결에 실패했습니다.
-آدرس سرویس و نام مدل را وارد کنید. | Enter the service endpoint and model name. | أدخل عنوان الخدمة واسم النموذج. | Hizmet adresini ve model adını girin. | Geben Sie Dienstadresse und Modellnamen ein. | Saisissez l’adresse du service et le nom du modèle. | 输入服务地址和模型名称。 | サービスのエンドポイントとモデル名を入力してください。 | 서비스 주소와 모델 이름을 입력하세요.
 برش | Cut | قص | Kes | Ausschneiden | Couper | 剪切 | 切り取り | 잘라내기
 کپی | Copy | نسخ | Kopyala | Kopieren | Copier | 复制 | コピー | 복사
 پیست | Paste | لصق | Yapıştır | Einfügen | Coller | 粘贴 | 貼り付け | 붙여넣기
-انتخاب همه | Select all | تحديد الكل | Tümünü seç | Alles auswählen | Tout sélectionner | 全选 | すべて選択 | 모두 선택
 پاک کردن گزارش خطاها ممکن نشد. | Could not clear the error log. | تعذر مسح سجل الأخطاء. | Hata günlüğü temizlenemedi. | Das Fehlerprotokoll konnte nicht gelöscht werden. | Impossible d’effacer le journal des erreurs. | 无法清除错误日志。 | エラーログを消去できませんでした。 | 오류 로그를 지울 수 없습니다.
 پشتیبان‌گیری خودکار انجام نشد. لطفاً از اطلاعات نسخه پشتیبان دستی تهیه کنید. | Automatic backup failed. Please create a manual backup. | فشل النسخ الاحتياطي التلقائي. يرجى إنشاء نسخة احتياطية يدوية. | Otomatik yedekleme başarısız oldu. Lütfen elle yedek alın. | Die automatische Sicherung ist fehlgeschlagen. Bitte erstellen Sie eine manuelle Sicherung. | La sauvegarde automatique a échoué. Veuillez créer une sauvegarde manuelle. | 自动备份失败。请手动备份数据。 | 自動バックアップに失敗しました。手動でバックアップしてください。 | 자동 백업에 실패했습니다. 수동으로 백업하세요.
 """
