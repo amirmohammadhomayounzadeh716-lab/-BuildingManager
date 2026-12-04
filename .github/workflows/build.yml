@@ -124,17 +124,17 @@ jobs:
         if: github.ref == 'refs/heads/release/19.2' || github.ref == 'refs/heads/release/19.1' || github.ref == 'refs/heads/release/19' || github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
         uses: softprops/action-gh-release@v2
         with:
-          name: BuildingManager ${{ github.ref == 'refs/heads/release/19.2' && 'v19.2' || (github.ref == 'refs/heads/release/19.1' && 'v19.1' || (github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name)) }} | نسخه ${{ github.ref == 'refs/heads/release/19.2' && '19.2' || (github.ref == 'refs/heads/release/19.1' && '19.1' || (github.ref == 'refs/heads/release/19' && '19' || (github.ref == 'refs/heads/release/18.9' && '18.9' || github.ref_name)) }}
-          tag_name: ${{ github.ref == 'refs/heads/release/19.1' && 'v19.1' || (github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name)) }}
+          name: BuildingManager ${{ github.ref == 'refs/heads/release/19.2' && 'v19.2' || (github.ref == 'refs/heads/release/19.1' && 'v19.1' || (github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name))) }} | نسخه ${{ github.ref == 'refs/heads/release/19.2' && '19.2' || (github.ref == 'refs/heads/release/19.1' && '19.1' || (github.ref == 'refs/heads/release/19' && '19' || (github.ref == 'refs/heads/release/18.9' && '18.9' || github.ref_name))) }}
+          tag_name: ${{ github.ref == 'refs/heads/release/19.2' && 'v19.2' || (github.ref == 'refs/heads/release/19.1' && 'v19.1' || (github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name))) }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: false
           body: |
             ## فارسی
 
             ### قابلیت‌ها و اصلاحات نسخه 19.2
-- افزودن میان‌برهای Ctrl+C، Ctrl+X، Ctrl+V و Ctrl+A برای کپی، برش، پیست و انتخاب همه.
-- افزودن منوی راست‌کلیک برای عملیات کلیپ‌بورد و میان‌برهای جایگزین صفحه‌کلید.
-- تکمیل ترجمه بخش تنظیمات، راهنما، توضیحات حریم خصوصی هوش مصنوعی و MessageBoxها.
+            - افزودن میان‌برهای Ctrl+C، Ctrl+X، Ctrl+V و Ctrl+A برای کپی، برش، پیست و انتخاب همه.
+            - افزودن منوی راست‌کلیک برای عملیات کلیپ‌بورد و میان‌برهای جایگزین صفحه‌کلید.
+            - تکمیل ترجمه بخش تنظیمات، راهنما، توضیحات حریم خصوصی هوش مصنوعی و MessageBoxها.
             - ارتقای دستیار هوش مصنوعی به عامل اجرایی برای مدیریت واحدها، پرداخت‌ها، هزینه‌ها و درآمدها.
             - امکان مشاهده بدهکاران، خلاصه مالی، دسته‌بندی هزینه‌ها و منابع درآمد.
             - امکان تغییر تنظیمات مجاز، پیمایش صفحات، تهیه و بازیابی پشتیبان و مشاهده گزارش خطا.
@@ -151,8 +151,8 @@ jobs:
             ## English
 
             ### BuildingManager 19.2 features and fixes
-- Added Ctrl+C, Ctrl+X, Ctrl+V, and Ctrl+A shortcuts, plus alternate keyboard shortcuts.
-- Added a right-click clipboard menu and expanded settings and message-box translations.
+            - Added Ctrl+C, Ctrl+X, Ctrl+V, and Ctrl+A shortcuts, plus alternate keyboard shortcuts.
+            - Added a right-click clipboard menu and expanded settings and message-box translations.
             - Upgraded the AI assistant into an interactive agent for units, payments, expenses, and income.
             - Added debtor lookup, financial summaries, category and income-source management.
             - Added approved settings changes, navigation, backups, restore, and error-log access.
