@@ -376,7 +376,33 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 
 
 
-آدرس سرویس و نام مدل را وارد کنید. | Enter the service endpoint and model name. | أدخل عنوان الخدمة واسم النموذج. | Hizmet adresini ve model adını girin. | Geben Sie Dienstadresse und Modellnamen ein. | Saisissez l’adresse du service et le nom du modèle. | 输入服务地址和模型名称。 | サービスのエンドポイントとモデル名を入力してください。 | 서비스 주소와 모델 이름을 입력하세요.
+
+# تنظیمات ساختمان و پیام‌های استاندارد رابط کاربری
+نام ساختمان | Building name | اسم المبنى | Bina adı | Gebäudename | Nom du bâtiment | 楼宇名称 | 建物名 | 건물 이름
+آدرس | Address | العنوان | Adres | Adresse | Adresse | 地址 | 住所 | 주소
+نام مدیر | Manager name | اسم المدير | Yönetici adı | Name des Verwalters | Nom du gestionnaire | 管理员姓名 | 管理者名 | 관리자 이름
+تلفن مدیر | Manager phone | هاتف المدير | Yönetici telefonu | Telefonnummer des Verwalters | Téléphone du gestionnaire | 管理员电话 | 管理者の電話番号 | 관리자 전화번호
+تنظیمات منطقی | General settings | الإعدادات العامة | Genel ayarlar | Allgemeine Einstellungen | Paramètres généraux | 常规设置 | 一般設定 | 일반 설정
+تنظیمات PDF و Excel | PDF and Excel settings | إعدادات PDF وExcel | PDF ve Excel ayarları | PDF- und Excel-Einstellungen | Paramètres PDF et Excel | PDF 和 Excel 设置 | PDF・Excel設定 | PDF 및 Excel 설정
+اطلاعات ساختمان | Building information | معلومات المبنى | Bina bilgileri | Gebäudeinformationen | Informations sur le bâtiment | 楼宇信息 | 建物情報 | 건물 정보
+اندازه قلم (Font Size) | Font size | حجم الخط | Yazı tipi boyutu | Schriftgröße | Taille de police | 字体大小 | フォントサイズ | 글꼴 크기
+حالت نمایش (Appearance) | Appearance | المظهر | Görünüm | Darstellung | Apparence | 外观 | 外観 | 모양
+زبان رابط کاربری (Language) | Interface language | لغة الواجهة | Arayüz dili | Oberflächensprache | Langue de l’interface | 界面语言 | インターフェース言語 | 인터페이스 언어
+نام کارت اول (برنامه) | Account 1 name (in app) | اسم الحساب الأول (في التطبيق) | 1. hesap adı (uygulamada) | Name von Konto 1 (in der App) | Nom du compte 1 (dans l’application) | 账户一名称（应用内） | 口座1の名前（アプリ内） | 계정 1 이름 (앱)
+نام کارت اول (در خروجی PDF) | Account 1 name (in PDF export) | اسم الحساب الأول (في ملف PDF) | 1. hesap adı (PDF çıktısında) | Name von Konto 1 (im PDF-Export) | Nom du compte 1 (dans l’export PDF) | 账户一名称（PDF 导出） | 口座1の名前（PDF出力） | 계정 1 이름 (PDF 내보내기)
+نام کارت دوم (برنامه) | Account 2 name (in app) | اسم الحساب الثاني (في التطبيق) | 2. hesap adı (uygulamada) | Name von Konto 2 (in der App) | Nom du compte 2 (dans l’application) | 账户二名称（应用内） | 口座2の名前（アプリ内） | 계정 2 이름 (앱)
+نام کارت دوم (در خروجی PDF) | Account 2 name (in PDF export) | اسم الحساب الثاني (في ملف PDF) | 2. hesap adı (PDF çıktısında) | Name von Konto 2 (im PDF-Export) | Nom du compte 2 (im PDF-Export) | 账户二名称（PDF 导出） | 口座2の名前（PDF出力） | 계정 2 이름 (PDF 내보내기)
+برش | Cut | قص | Kes | Ausschneiden | Couper | 剪切 | 切り取り | 잘라내기
+کپی | Copy | نسخ | Kopyala | Kopieren | Copier | 复制 | コピー | 복사
+پیست | Paste | لصق | Yapıştır | Einfügen | Coller | 粘贴 | 貼り付け | 붙여넣기
+پاک کردن گزارش خطاها ممکن نشد. | Could not clear the error log. | تعذر مسح سجل الأخطاء. | Hata günlüğü temizlenemedi. | Das Fehlerprotokoll konnte nicht gelöscht werden. | Impossible d’effacer le journal des erreurs. | 无法清除错误日志。 | エラーログを消去できませんでした。 | 오류 로그를 지울 수 없습니다.
+پشتیبان‌گیری خودکار انجام نشد. لطفاً از اطلاعات نسخه پشتیبان دستی تهیه کنید. | Automatic backup failed. Please create a manual backup. | فشل النسخ الاحتياطي التلقائي. يرجى إنشاء نسخة احتياطية يدوية. | Otomatik yedekleme başarısız oldu. Lütfen elle yedek alın. | Die automatische Sicherung ist fehlgeschlagen. Bitte erstellen Sie eine manuelle Sicherung. | La sauvegarde automatique a échoué. Veuillez créer une sauvegarde manuelle. | 自动备份失败。请手动备份数据。 | 自動バックアップに失敗しました。手動でバックアップしてください。 | 자동 백업에 실패했습니다. 수동으로 백업하세요.
+
+راهنمای استفاده | User guide | دليل الاستخدام | Kullanım kılavuzu | Benutzerhandbuch | Guide d’utilisation | 使用指南 | 使い方ガイド | 사용 설명서
+مدل محلی باید API سازگار با OpenAI ارائه کند؛ نمونه Ollama: {}. | A local model must provide an OpenAI-compatible API; Ollama example: {}. | يجب أن يوفر النموذج المحلي واجهة API متوافقة مع OpenAI؛ مثال Ollama: {}. | Yerel model, OpenAI uyumlu bir API sunmalıdır; Ollama örneği: {}. | Ein lokales Modell muss eine OpenAI-kompatible API bereitstellen; Ollama-Beispiel: {}. | Un modèle local doit fournir une API compatible avec OpenAI ; exemple Ollama : {}. | 本地模型必须提供兼容 OpenAI 的 API；Ollama 示例：{}。 | ローカルモデルは OpenAI 互換 API を提供する必要があります。Ollama の例：{}。 | 로컬 모델은 OpenAI 호환 API를 제공해야 합니다. Ollama 예시: {}.
+کلید API فقط تا زمان بازبودن برنامه در حافظه نگهداری می‌شود و با بستن برنامه پاک می‌شود. | The API key is kept in memory only while the app is open and is cleared when it closes. | يُحتفظ بمفتاح API في الذاكرة فقط أثناء تشغيل التطبيق، ويُمسح عند إغلاقه. | API anahtarı yalnızca uygulama açıkken bellekte tutulur ve uygulama kapatıldığında silinir. | Der API-Schlüssel wird nur während der Laufzeit im Speicher gehalten und beim Schließen der App gelöscht. | La clé API est conservée en mémoire uniquement pendant l’exécution de l’application et effacée à sa fermeture. | API 密钥仅在应用运行期间保存在内存中，关闭应用时会清除。 | API キーはアプリの起動中のみメモリに保持され、終了時に消去されます。 | API 키는 앱이 실행 중일 때만 메모리에 보관되며 앱을 닫으면 지워집니다.
+هنگام استفاده از عامل اجرایی، متن درخواست و اطلاعاتی از پایگاه داده که برای انجام عملیات لازم است، به سرویس هوش مصنوعی انتخاب‌شده ارسال می‌شود؛ از ارسال اطلاعات حساس خودداری کنید و پیش از هر تغییر آن را بررسی کنید. | When using the action agent, the request text and database information needed for an operation are sent to the selected AI service; avoid sending sensitive information and review every proposed change. | عند استخدام الوكيل التنفيذي، يُرسل نص الطلب ومعلومات قاعدة البيانات اللازمة للعملية إلى خدمة الذكاء الاصطناعي المحددة؛ تجنب إرسال المعلومات الحساسة وراجع كل تغيير مقترح. | İşlem aracısı kullanıldığında, istek metni ve işlem için gereken veritabanı bilgileri seçilen yapay zekâ hizmetine gönderilir; hassas bilgi göndermeyin ve önerilen her değişikliği inceleyin. | Bei Verwendung des Aktionsagenten werden der Anfragetext und die für einen Vorgang erforderlichen Datenbankinformationen an den ausgewählten KI-Dienst gesendet. Senden Sie keine sensiblen Daten und prüfen Sie jede vorgeschlagene Änderung. | Lors de l’utilisation de l’agent d’action, le texte de la demande et les données de la base nécessaires à l’opération sont envoyés au service d’IA sélectionné ; évitez les données sensibles et vérifiez chaque modification proposée. | 使用操作代理时，请求文本和执行操作所需的数据库信息会发送到所选 AI 服务；请勿发送敏感信息，并检查每项拟议更改。 | 操作エージェントの使用時、リクエスト文と操作に必要なデータベース情報が選択した AI サービスに送信されます。機密情報の送信を避け、提案された変更を確認してください。 | 작업 에이전트를 사용하면 요청 텍스트와 작업에 필요한 데이터베이스 정보가 선택한 AI 서비스로 전송됩니다. 민감한 정보 전송을 피하고 제안된 변경 사항을 검토하세요.
+تاریخچه گفت‌وگوها و داده‌های اصلی برنامه به‌صورت محلی در SQLite ذخیره می‌شوند. | Chat history and the app's primary data are stored locally in SQLite. | يُخزّن سجل المحادثات والبيانات الأساسية للتطبيق محليًا في SQLite. | Sohbet geçmişi ve uygulamanın temel verileri yerel olarak SQLite'ta saklanır. | Chatverlauf und Hauptdaten der App werden lokal in SQLite gespeichert. | L’historique des conversations et les données principales de l’application sont stockés localement dans SQLite. | 聊天记录和应用程序主要数据本地存储在 SQLite 中。 | チャット履歴とアプリの主要データは SQLite にローカル保存されます。 | 대화 기록과 앱의 주요 데이터는 SQLite에 로컬로 저장됩니다.
 """
 
 class I18n:
@@ -445,6 +471,38 @@ class I18n:
 
 i18n = I18n()
 T = i18n.t
+
+def _install_messagebox_translation():
+    """Translate message-box titles and bodies at the final display boundary."""
+    names = ("showinfo", "showwarning", "showerror", "askquestion",
+             "askokcancel", "askyesno", "askyesnocancel", "askretrycancel")
+    for name in names:
+        original = getattr(messagebox, name, None)
+        if original is None or getattr(original, "_building_manager_i18n", False):
+            continue
+
+        def make_wrapper(function):
+            def translated(*args, **kwargs):
+                values = list(args)
+                if values:
+                    if values[0] is not None:
+                        values[0] = T(str(values[0]))
+                elif kwargs.get("title") is not None:
+                    kwargs["title"] = T(str(kwargs["title"]))
+                if len(values) > 1:
+                    if values[1] is not None:
+                        values[1] = T(str(values[1]))
+                elif kwargs.get("message") is not None:
+                    kwargs["message"] = T(str(kwargs["message"]))
+                return function(*values, **kwargs)
+            translated._building_manager_i18n = True
+            return translated
+
+        setattr(messagebox, name, make_wrapper(original))
+
+
+_install_messagebox_translation()
+
 
 
 def _validate_raw_i18n():
