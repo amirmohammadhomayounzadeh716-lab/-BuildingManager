@@ -359,6 +359,24 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 عنوان درآمد الزامی است. | An income title is required. | عنوان الإيراد مطلوب. | Gelir başlığı gereklidir. | Ein Einnahmetitel ist erforderlich. | Le titre du revenu est obligatoire. | 收入标题为必填项。 | 収入のタイトルは必須です。 | 수입 제목은 필수입니다.
 نوع شارژ یا پرداختی معتبر نیست. | The charge or contribution type is invalid. | نوع الرسوم أو المساهمة غير صالح. | Aidat veya katkı türü geçersiz. | Die Gebühren- oder Beitragsart ist ungültig. | Le type de charge ou de contribution est invalide. | 费用或缴款类型无效。 | 管理費または拠出金の種類が無効です。 | 관리비 또는 분담금 유형이 올바르지 않습니다.
 ساختار فایل پشتیبان معتبر نیست. | The backup file structure is invalid. | بنية ملف النسخة الاحتياطية غير صالحة. | Yedek dosyasının yapısı geçersiz. | Die Struktur der Sicherungsdatei ist ungültig. | La structure du fichier de sauvegarde est invalide. | 备份文件结构无效。 | バックアップファイルの構造が無効です。 | 백업 파일 구조가 올바르지 않습니다.
+گفت‌وگوها | Conversations | المحادثات | Sohbetler | Unterhaltungen | Conversations | 对话 | 会話 | 대화
+گفت‌وگوی جدید | New chat | محادثة جديدة | Yeni sohbet | Neuer Chat | Nouvelle discussion | 新建对话 | 新しいチャット | 새 채팅
+حذف گفت‌وگوی انتخاب‌شده | Delete selected chat | حذف المحادثة المحددة | Seçili sohbeti sil | Ausgewählten Chat löschen | Supprimer la discussion sélectionnée | 删除所选对话 | 選択したチャットを削除 | 선택한 대화 삭제
+دستیار مدیریت ساختمان | Building management assistant | مساعد إدارة المبنى | Bina yönetim asistanı | Gebäudeverwaltungsassistent | Assistant de gestion de bâtiment | 楼宇管理助手 | 建物管理アシスタント | 건물 관리 도우미
+آماده | Ready | جاهز | Hazır | Bereit | Prêt | 就绪 | 準備完了 | 준비됨
+گفت‌وگو بارگذاری شد. | Chat loaded. | تم تحميل المحادثة. | Sohbet yüklendi. | Chat geladen. | Discussion chargée. | 对话已加载。 | チャットを読み込みました。 | 대화를 불러왔습니다.
+گفت‌وگوی جدید آماده است. | New chat is ready. | المحادثة الجديدة جاهزة. | Yeni sohbet hazır. | Neuer Chat ist bereit. | La nouvelle discussion est prête. | 新对话已准备就绪。 | 新しいチャットの準備ができました。 | 새 채팅이 준비되었습니다.
+حذف گفت‌وگو | Delete chat | حذف المحادثة | Sohbeti sil | Chat löschen | Supprimer la discussion | 删除对话 | チャットを削除 | 대화 삭제
+این گفت‌وگو و پیام‌های آن حذف شوند؟ | Delete this chat and its messages? | هل تريد حذف هذه المحادثة ورسائلها؟ | Bu sohbet ve mesajları silinsin mi? | Diesen Chat und seine Nachrichten löschen? | Supprimer cette discussion et ses messages ? | 删除此对话及其消息？ | このチャットとメッセージを削除しますか？ | 이 대화와 메시지를 삭제하시겠습니까?
+خطا در دریافت پاسخ | Error receiving response | خطأ في تلقي الرد | Yanıt alınırken hata oluştu | Fehler beim Empfangen der Antwort | Erreur lors de la réception de la réponse | 接收回复时出错 | 応答の受信中にエラーが発生しました | 응답을 받는 중 오류 발생
+برای ارسال سریع از Ctrl+Enter استفاده کنید. | Press Ctrl+Enter to send quickly. | اضغط على Ctrl+Enter للإرسال بسرعة. | Hızlı göndermek için Ctrl+Enter tuşlarına basın. | Zum schnellen Senden Ctrl+Enter drücken. | Appuyez sur Ctrl+Entrée pour envoyer rapidement. | 按 Ctrl+Enter 快速发送。 | Ctrl+Enter で素早く送信できます。 | Ctrl+Enter를 눌러 빠르게 보내세요.
+برای نمایش دستیار، آن را فعال و تنظیمات را ذخیره کنید. | Enable the assistant and save settings to display it. | فعّل المساعد واحفظ الإعدادات لعرضه. | Asistanı görüntülemek için etkinleştirip ayarları kaydedin. | Aktivieren Sie den Assistenten und speichern Sie die Einstellungen, um ihn anzuzeigen. | Activez l’assistant et enregistrez les paramètres pour l’afficher. | 启用助手并保存设置以显示它。 | アシスタントを表示するには、有効にして設定を保存してください。 | 도우미를 표시하려면 활성화하고 설정을 저장하세요.
+در حال آزمایش اتصال... | Testing connection... | جارٍ اختبار الاتصال... | Bağlantı test ediliyor... | Verbindung wird getestet... | Test de la connexion... | 正在测试连接... | 接続をテストしています... | 연결 테스트 중...
+در حال دریافت پاسخ... | Receiving response... | جارٍ تلقي الرد... | Yanıt alınıyor... | Antwort wird empfangen... | Réception de la réponse... | 正在接收回复... | 応答を受信しています... | 응답 받는 중...
+پاسخ دریافت شد. | Response received. | تم استلام الرد. | Yanıt alındı. | Antwort erhalten. | Réponse reçue. | 已收到回复。 | 応答を受信しました。 | 응답을 받았습니다.
+ارتباط با سرویس ناموفق بود. | Service connection failed. | فشل الاتصال بالخدمة. | Hizmet bağlantısı başarısız oldu. | Verbindung zum Dienst fehlgeschlagen. | Échec de la connexion au service. | 服务连接失败。 | サービスへの接続に失敗しました。 | 서비스 연결에 실패했습니다.
+پیام طولانی است؛ حداکثر ۱۲۰۰۰ نویسه مجاز است. | Message is too long; maximum 12,000 characters. | الرسالة طويلة جدًا؛ الحد الأقصى 12000 حرف. | Mesaj çok uzun; en fazla 12.000 karakter. | Die Nachricht ist zu lang; maximal 12.000 Zeichen. | Le message est trop long ; 12 000 caractères maximum. | 消息过长；最多 12,000 个字符。 | メッセージが長すぎます。最大12,000文字です。 | 메시지가 너무 깁니다. 최대 12,000자입니다.
+آدرس سرویس و نام مدل را وارد کنید. | Enter the service endpoint and model name. | أدخل عنوان الخدمة واسم النموذج. | Hizmet adresini ve model adını girin. | Geben Sie Dienstadresse und Modellnamen ein. | Saisissez l’adresse du service et le nom du modèle. | 输入服务地址和模型名称。 | サービスのエンドポイントとモデル名を入力してください。 | 서비스 주소와 모델 이름을 입력하세요.
 """
 
 class I18n:
