@@ -121,7 +121,7 @@ jobs:
           git push origin refs/tags/v18.9 --force
 
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/release/19.2' || github.ref == 'refs/heads/release/19.1' || github.ref == 'refs/heads/release/19' || github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
+        if: github.ref == 'refs/tags/v19.2' || github.ref == 'refs/heads/release/19.2' || github.ref == 'refs/heads/release/19.1' || github.ref == 'refs/heads/release/19' || github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
         uses: softprops/action-gh-release@v2
         with:
           name: BuildingManager ${{ github.ref == 'refs/heads/release/19.2' && 'v19.2' || (github.ref == 'refs/heads/release/19.1' && 'v19.1' || (github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name))) }} | نسخه ${{ github.ref == 'refs/heads/release/19.2' && '19.2' || (github.ref == 'refs/heads/release/19.1' && '19.1' || (github.ref == 'refs/heads/release/19' && '19' || (github.ref == 'refs/heads/release/18.9' && '18.9' || github.ref_name))) }}
