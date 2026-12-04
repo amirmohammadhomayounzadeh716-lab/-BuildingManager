@@ -376,7 +376,6 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 
 
 
-آدرس سرویس و نام مدل را وارد کنید. | Enter the service endpoint and model name. | أدخل عنوان الخدمة واسم النموذج. | Hizmet adresini ve model adını girin. | Geben Sie Dienstadresse und Modellnamen ein. | Saisissez l’adresse du service et le nom du modèle. | 输入服务地址和模型名称。 | サービスのエンドポイントとモデル名を入力してください。 | 서비스 주소와 모델 이름을 입력하세요.
 
 # تنظیمات ساختمان و پیام‌های استاندارد رابط کاربری
 مشخصات کلی ساختمان | General building information | المعلومات العامة للمبنى | Genel bina bilgileri | Allgemeine Gebäudeinformationen | Informations générales du bâtiment | 楼宇基本信息 | 建物の基本情報 | 건물 기본 정보
