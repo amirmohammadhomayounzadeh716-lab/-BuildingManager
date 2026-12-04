@@ -22,7 +22,7 @@ def clipboard_action_for_event(event):
             return "paste"
         if keycode == 65 or keysym == "a":
             return "select_all"
-        if shift and (keycode == 45 or keysym == "insert"):
+        if keycode == 45 or keysym == "insert":
             return "copy"
     if shift and (keycode == 45 or keysym == "insert"):
         return "paste"
