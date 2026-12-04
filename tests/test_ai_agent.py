@@ -124,6 +124,19 @@ class AIAgentDatabaseActionTests(unittest.TestCase):
         })
         self.assertEqual(debtors["items"][0]["balance"], 500)
 
+    def test_category_and_income_source_management(self):
+        execute_action(self.app, "add_category", {"name": "نگهبانی"})
+        execute_action(self.app, "rename_category", {"old": "نگهبانی", "new": "خدمات"})
+        self.assertIn("خدمات", self.db.categories())
+        execute_action(self.app, "delete_category", {"name": "خدمات"})
+        self.assertNotIn("خدمات", self.db.categories())
+
+        execute_action(self.app, "add_income_source", {"name": "اجاره"})
+        execute_action(self.app, "rename_income_source", {"old": "اجاره", "new": "درآمد اجاره"})
+        self.assertIn("درآمد اجاره", self.db.income_sources())
+        execute_action(self.app, "delete_income_source", {"name": "درآمد اجاره"})
+        self.assertNotIn("درآمد اجاره", self.db.income_sources())
+
 
 if __name__ == "__main__":
     unittest.main()
