@@ -223,10 +223,11 @@ class AIChatWindow:
         self.transcript.see("end")
 
     def _append_activity(self, text, tag="activity"):
-        self.transcript.configure(state="normal")
-        self.transcript.insert("end", text + "\n\n", tag)
-        self.transcript.configure(state="disabled")
-        self.transcript.see("end")
+        entry = T("گزارش عملیات:") + " " + str(text)
+        if self.conversation_id is not None:
+            self.db.ai_add_message(self.conversation_id, "assistant", entry)
+            self.messages.append({"role": "assistant", "content": entry})
+        self._render_messages()
 
     def _set_action_preview(self, text):
         self.action_text.configure(state="normal")
