@@ -17,6 +17,9 @@ class FakeApp:
     def render(self):
         self.render_count += 1
 
+    def reload_preferences(self):
+        self.reload_count = getattr(self, "reload_count", 0) + 1
+
 
 class AIAgentProtocolTests(unittest.TestCase):
     def test_parses_valid_action(self):
@@ -123,6 +126,19 @@ class AIAgentDatabaseActionTests(unittest.TestCase):
             "kind": "charge", "year": 1405, "month": 1
         })
         self.assertEqual(debtors["items"][0]["balance"], 500)
+
+    def test_settings_are_read_without_secrets_and_updated_through_allowlist(self):
+        result = execute_action(self.app, "read_settings", {})
+        self.assertNotIn("ai_api_key", result["settings"])
+        updated = execute_action(self.app, "update_settings", {
+            "fields": {"appearance": "dark", "font_size": "large",
+                       "initial_export_balance": 25000}
+        })
+        self.assertTrue(updated["updated"])
+        self.assertEqual(self.db.get("appearance"), "dark")
+        self.assertEqual(self.db.get("font_size"), "large")
+        self.assertEqual(self.db.get("initial_export_balance"), "25000")
+        self.assertEqual(self.app.reload_count, 1)
 
     def test_category_and_income_source_management(self):
         execute_action(self.app, "add_category", {"name": "AI_AGENT_TEST_CAT_98231"})
