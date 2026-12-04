@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Safe allow-listed operations for the BuildingManager AI agent."""
 import json
-from .i18n import KIND_CHARGE, KIND_CONTRIB, ST_OWNER, ST_TENANT
+from .i18n import KIND_CHARGE, KIND_CONTRIB, ST_OWNER, ST_TENANT, LEGACY_ST_VACANT
 
 SYSTEM_PROMPT = """You are the BuildingManager action agent.
 Return one JSON object only. For action: {"type":"action","action":"name","arguments":{},"message":"Persian progress"}
@@ -108,7 +108,7 @@ def _unit_data(fields, old=None):
     if not data["number"]:
         raise ValueError("شماره واحد الزامی است.")
     status = data.get("status")
-    if status not in ("owner", "tenant", ST_OWNER, ST_TENANT):
+    if status not in ("owner", "tenant", ST_OWNER, ST_TENANT, LEGACY_ST_VACANT):
         raise ValueError("وضعیت واحد باید مالک یا مستأجر باشد.")
     data["status"] = ST_TENANT if status in ("tenant", ST_TENANT) else ST_OWNER
     for key in ("floor", "owner", "owner_phone", "tenant", "tenant_phone", "notes"):
