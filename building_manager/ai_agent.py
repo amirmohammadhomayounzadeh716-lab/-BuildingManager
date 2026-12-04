@@ -115,8 +115,6 @@ def _int(value, label, minimum=0):
 
 
 def _strict_bool(value, label, default=False, allow_db_integer=False):
-    if value is None:
-        return default
     if isinstance(value, bool):
         return value
     if allow_db_integer and type(value) is int and value in (0, 1):
