@@ -1,6 +1,21 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from building_manager.ai_agent import parse_agent_reply, ALLOWED_ACTIONS
+from building_manager.ai_agent import parse_agent_reply, ALLOWED_ACTIONS, execute_action
+from building_manager.database import Database
+
+
+class FakeApp:
+    year = 1405
+    month = 1
+
+    def __init__(self, db):
+        self.db = db
+        self.render_count = 0
+
+    def render(self):
+        self.render_count += 1
 
 
 class AIAgentProtocolTests(unittest.TestCase):
@@ -26,6 +41,65 @@ class AIAgentProtocolTests(unittest.TestCase):
     def test_allowlist_is_not_empty(self):
         self.assertIn("create_unit", ALLOWED_ACTIONS)
         self.assertIn("delete_payment", ALLOWED_ACTIONS)
+
+
+class AIAgentDatabaseActionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Database(str(Path(self.temp.name) / "agent-test.sqlite3"))
+        self.app = FakeApp(self.db)
+
+    def tearDown(self):
+        self.db.close()
+        self.temp.cleanup()
+
+    def test_create_and_update_unit_preserves_unchanged_fields(self):
+        result = execute_action(self.app, "create_unit", {
+            "number": "12", "floor": "3", "status": "owner",
+            "owner": "مالک آزمایشی", "owner_phone": "09120000000",
+            "notes": "یادداشت اول", "active": True
+        })
+        uid = result["unit_id"]
+        updated = execute_action(self.app, "update_unit", {
+            "unit_id": uid, "fields": {"notes": "یادداشت دوم"}
+        })
+        row = self.db.unit(uid)
+        self.assertTrue(updated["saved"])
+        self.assertEqual(row["owner"], "مالک آزمایشی")
+        self.assertEqual(row["number"], "12")
+        self.assertEqual(row["notes"], "یادداشت دوم")
+
+    def test_create_financial_records_and_archive_unit(self):
+        unit = execute_action(self.app, "create_unit", {
+            "number": "21", "floor": "2", "status": "tenant",
+            "owner": "مالک", "tenant": "مستأجر", "active": True
+        })
+        uid = unit["unit_id"]
+        payment = execute_action(self.app, "create_payment", {
+            "unit_id": uid, "kind": "charge", "amount": 1000,
+            "paid_at": "1405/01/01", "notes": ""
+        })
+        expense = execute_action(self.app, "create_expense", {
+            "title": "آب", "category": "قبوض", "amount": 2000,
+            "paid_at": "1405/01/02", "account": 1, "notes": ""
+        })
+        income = execute_action(self.app, "create_income", {
+            "title": "درآمد آزمایشی", "amount": 3000,
+            "received_at": "1405/01/03", "source": "سایر",
+            "category": "سایر", "account": 1, "notes": ""
+        })
+        self.assertTrue(payment["saved"])
+        self.assertTrue(expense["saved"])
+        self.assertTrue(income["saved"])
+        result = execute_action(self.app, "delete_unit", {"unit_id": uid})
+        self.assertEqual(result["result"], "archived")
+        self.assertFalse(bool(self.db.unit(uid)["active"]))
+
+    def test_rejects_invalid_action_arguments(self):
+        with self.assertRaises(ValueError):
+            execute_action(self.app, "create_expense", {
+                "title": "", "amount": -1, "paid_at": "1405/01/01"
+            })
 
 
 if __name__ == "__main__":
