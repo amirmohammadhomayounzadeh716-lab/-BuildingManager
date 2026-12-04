@@ -530,9 +530,12 @@ def action_preview(action, args, app=None):
                 uid = _unit_id(db, args)
                 row = db.unit(uid)
                 if row is not None:
+                    kind = args.get("kind", "charge")
+                    kind = KIND_CHARGE if kind == "charge" else (
+                        KIND_CONTRIB if kind == "contribution" else kind)
                     details["واحد هدف"] = {
                         "شناسه": uid, "شماره واحد": row["number"],
-                        "پرداخت‌کننده": db.payer_name(row, args.get("kind", "charge"))}
+                        "پرداخت‌کننده": db.payer_name(row, kind)}
             elif action in ("update_unit", "delete_unit"):
                 row = db.unit(_int(args.get("unit_id"), "شناسه واحد", 1))
                 if row is not None:
