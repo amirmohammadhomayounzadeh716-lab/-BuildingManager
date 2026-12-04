@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from building_manager.ai_agent import parse_agent_reply, ALLOWED_ACTIONS, execute_action
+from building_manager.ai_agent import parse_agent_reply, ALLOWED_ACTIONS, execute_action, _int, action_preview
 from building_manager.database import Database
 
 
@@ -97,6 +97,79 @@ class AIAgentDatabaseActionTests(unittest.TestCase):
         result = execute_action(self.app, "delete_unit", {"unit_id": uid})
         self.assertEqual(result["result"], "archived")
         self.assertFalse(bool(self.db.unit(uid)["active"]))
+
+    def test_integer_validation_rejects_fractional_values(self):
+        for value in (12.8, -1.2, "12.8", "1e2"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    _int(value, "مبلغ", 0)
+        self.assertEqual(_int(12.0, "مبلغ", 0), 12)
+        self.assertEqual(_int("0012", "مبلغ", 0), 12)
+
+    def test_unit_active_requires_real_boolean(self):
+        with self.assertRaises(ValueError):
+            execute_action(self.app, "create_unit", {
+                "number": "BOOL-1", "status": "owner", "active": "false"
+            })
+        created = execute_action(self.app, "create_unit", {
+            "number": "BOOL-2", "status": "owner", "active": False
+        })
+        self.assertFalse(bool(self.db.unit(created["unit_id"])["active"]))
+
+    def test_through_year_end_requires_real_boolean(self):
+        with self.assertRaises(ValueError):
+            execute_action(self.app, "set_assessment", {
+                "kind": "charge", "year": 1405, "month": 1,
+                "amount": 1000, "through_year_end": "false"
+            })
+        result = execute_action(self.app, "set_assessment", {
+            "kind": "charge", "year": 1405, "month": 1,
+            "amount": 1000, "through_year_end": False
+        })
+        self.assertFalse(result["through_year_end"])
+
+    def test_previews_resolve_unit_and_show_delete_effects(self):
+        unit = execute_action(self.app, "create_unit", {
+            "number": "PREVIEW-7", "status": "tenant", "owner": "مالک",
+            "tenant": "مستأجر نمونه", "active": True
+        })
+        uid = unit["unit_id"]
+        payment_preview = action_preview("create_payment", {
+            "unit_id": uid, "kind": "charge", "amount": 100
+        }, self.app)
+        self.assertIn("PREVIEW-7", payment_preview)
+        self.assertIn("مستأجر نمونه", payment_preview)
+        assessment_preview = action_preview("set_unit_assessment", {
+            "unit_id": uid, "kind": "charge", "amount": 100
+        }, self.app)
+        self.assertIn("PREVIEW-7", assessment_preview)
+
+        no_history_preview = action_preview("delete_unit", {"unit_id": uid}, self.app)
+        self.assertIn("حذف دائمی", no_history_preview)
+        execute_action(self.app, "create_payment", {
+            "unit_id": uid, "kind": "charge", "amount": 100,
+            "paid_at": "1405/01/01"
+        })
+        history_preview = action_preview("delete_unit", {"unit_id": uid}, self.app)
+        self.assertIn("بایگانی واحد", history_preview)
+
+    def test_delete_category_and_source_previews_show_affected_counts(self):
+        execute_action(self.app, "create_expense", {
+            "title": "هزینه تست", "category": "PREVIEW-CAT",
+            "amount": 100, "paid_at": "1405/01/01", "account": 1
+        })
+        category_preview = action_preview("delete_category", {
+            "name": "PREVIEW-CAT"
+        }, self.app)
+        self.assertIn("1", category_preview)
+        execute_action(self.app, "create_income", {
+            "title": "درآمد تست", "source": "PREVIEW-SOURCE",
+            "amount": 100, "received_at": "1405/01/01", "account": 1
+        })
+        source_preview = action_preview("delete_income_source", {
+            "name": "PREVIEW-SOURCE"
+        }, self.app)
+        self.assertIn("1", source_preview)
 
     def test_rejects_invalid_action_arguments(self):
         with self.assertRaises(ValueError):
