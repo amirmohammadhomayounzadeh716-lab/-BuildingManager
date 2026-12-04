@@ -13,6 +13,7 @@ on:
       - v18.8
       - release/18.9
       - release/19
+      - release/19.1
     tags:
       - "v*"
 
@@ -60,6 +61,8 @@ jobs:
         run: |
           if ($env:GITHUB_REF_NAME -match '^v(\d+\.\d+(?:\.\d+)?)$') {
             $env:APP_VERSION = $Matches[1]
+          } elseif ($env:GITHUB_REF -eq 'refs/heads/release/19.1') {
+            $env:APP_VERSION = '19.1'
           } elseif ($env:GITHUB_REF -eq 'refs/heads/release/19') {
             $env:APP_VERSION = '19'
           } elseif ($env:GITHUB_REF -eq 'refs/heads/release/18.9') {
@@ -93,6 +96,13 @@ jobs:
           git tag -f v19 $env:GITHUB_SHA
           git push origin refs/tags/v19 --force
 
+      - name: Point v19.1 tag at the validated release commit
+        if: github.ref == 'refs/heads/release/19.1'
+        shell: pwsh
+        run: |
+          git tag -f v19.1 $env:GITHUB_SHA
+          git push origin refs/tags/v19.1 --force
+
       - name: Point v18.9 tag at the validated release commit
         if: github.ref == 'refs/heads/release/18.9'
         shell: pwsh
@@ -101,22 +111,24 @@ jobs:
           git push origin refs/tags/v18.9 --force
 
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/release/19' || github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
+        if: github.ref == 'refs/heads/release/19.1' || github.ref == 'refs/heads/release/19' || github.ref == 'refs/heads/release/18.9' || github.ref == 'refs/heads/v18.8'
         uses: softprops/action-gh-release@v2
         with:
-          name: BuildingManager ${{ github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name) }} | نسخه ${{ github.ref == 'refs/heads/release/19' && '19' || (github.ref == 'refs/heads/release/18.9' && '18.9' || github.ref_name) }}
-          tag_name: ${{ github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name) }}
+          name: BuildingManager ${{ github.ref == 'refs/heads/release/19.1' && 'v19.1' || (github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name)) }} | نسخه ${{ github.ref == 'refs/heads/release/19.1' && '19.1' || (github.ref == 'refs/heads/release/19' && '19' || (github.ref == 'refs/heads/release/18.9' && '18.9' || github.ref_name)) }}
+          tag_name: ${{ github.ref == 'refs/heads/release/19.1' && 'v19.1' || (github.ref == 'refs/heads/release/19' && 'v19' || (github.ref == 'refs/heads/release/18.9' && 'v18.9' || github.ref_name)) }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: false
           body: |
             ## فارسی
 
-            ### قابلیت‌ها و اصلاحات نسخه 19
-            - افزودن پنجره مستقل دستیار هوش مصنوعی با تاریخچه گفت‌وگوهای ذخیره‌شده در SQLite.
-            - نمایش دکمه دستیار فقط هنگام فعال‌بودن آن در تنظیمات.
-            - پشتیبانی از سرویس API و مدل محلی سازگار با OpenAI.
-            - هماهنگی ظاهر پنجره با حالت روشن و تاریک و ترجمه‌های چندزبانه.
-            - حفظ اصلاحات نسخه 18.9 در ترجمه‌ها و مدیریت خطا.
+            ### قابلیت‌ها و اصلاحات نسخه 19.1
+            - ارتقای دستیار هوش مصنوعی به عامل اجرایی برای مدیریت واحدها، پرداخت‌ها، هزینه‌ها و درآمدها.
+            - امکان مشاهده بدهکاران، خلاصه مالی، دسته‌بندی هزینه‌ها و منابع درآمد.
+            - امکان تغییر تنظیمات مجاز، پیمایش صفحات، تهیه و بازیابی پشتیبان و مشاهده گزارش خطا.
+            - امکان اجرای گزارش‌های PDF و Excel از طریق رابط خود برنامه.
+            - پیش‌نمایش و تأیید جداگانه هر عملیات، ثبت مراحل و امکان توقف زنجیره.
+            - محدودیت عملیات به توابع مجاز برنامه؛ بدون اجرای SQL یا کد دلخواه.
+            - شفاف‌سازی درباره ارسال متن درخواست و داده‌های لازم به سرویس AI انتخاب‌شده.
 
             ### دریافت و نصب
             فایل BuildingManager_Setup.exe را از بخش Assets همین انتشار دریافت کنید.
@@ -125,12 +137,14 @@ jobs:
 
             ## English
 
-            ### BuildingManager 19 features and fixes
-            - Added a separate AI assistant window with SQLite-backed chat history.
-            - The assistant button appears only when the feature is enabled.
-            - Supports API services and OpenAI-compatible local models.
-            - Improved light/dark appearance and multilingual UI translations.
-            - Includes the translation and error-handling fixes from 18.9.
+            ### BuildingManager 19.1 features and fixes
+            - Upgraded the AI assistant into an interactive agent for units, payments, expenses, and income.
+            - Added debtor lookup, financial summaries, category and income-source management.
+            - Added approved settings changes, navigation, backups, restore, and error-log access.
+            - Added PDF and Excel report actions through the app's own UI.
+            - Every operation has a preview and requires user approval; progress is logged and chains can be stopped.
+            - Actions are restricted to approved app functions; no arbitrary SQL or code execution.
+            - Clarified which request and database data are sent to the selected AI service.
 
             ### Download and install
             Download BuildingManager_Setup.exe from this release's Assets section.
