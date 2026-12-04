@@ -95,13 +95,14 @@ def _period(args, app):
 
 def _unit_data(fields, old=None):
     old = old or {}
+    old_keys = set(old.keys()) if hasattr(old, "keys") else set(old)
     data = {}
     keys = ("number", "floor", "status", "owner", "owner_phone", "tenant",
             "tenant_phone", "notes", "active")
     for key in keys:
         if key in fields:
             data[key] = fields[key]
-        elif key in old:
+        elif key in old_keys:
             data[key] = old[key]
     data["number"] = str(data.get("number") or "").strip()
     if not data["number"]:
