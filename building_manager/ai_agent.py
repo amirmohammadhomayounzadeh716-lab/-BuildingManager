@@ -244,7 +244,7 @@ def execute_action(app, action, args):
     raise ValueError("عملیات در فهرست مجاز نیست.")
 
 
-def action_preview(action, args):
+def action_preview(action, args, app=None):
     labels = {
         "create_unit": "افزودن واحد", "update_unit": "ویرایش واحد", "delete_unit": "حذف یا غیرفعال‌سازی واحد",
         "create_payment": "ثبت پرداخت", "update_payment": "ویرایش پرداخت", "delete_payment": "حذف پرداخت",
@@ -253,4 +253,36 @@ def action_preview(action, args):
         "set_assessment": "تغییر مبلغ شارژ/پرداختی", "list_units": "نمایش واحدها",
         "list_payments": "نمایش پرداخت‌ها", "list_expenses": "نمایش هزینه‌ها",
         "list_incomes": "نمایش درآمدها", "get_summary": "دریافت خلاصه مالی"}
-    return labels.get(action, action) + "\n" + json.dumps(args, ensure_ascii=False, sort_keys=True)
+    details = dict(args)
+    if app is not None:
+        db = app.db
+        try:
+            if action in ("update_unit", "delete_unit"):
+                row = db.unit(_int(args.get("unit_id"), "شناسه واحد", 1))
+                if row is not None:
+                    details["اطلاعات فعلی واحد"] = {
+                        "شماره": row["number"], "مالک": row["owner"],
+                        "مستأجر": row["tenant"], "فعال": bool(row["active"])}
+            elif action in ("update_payment", "delete_payment"):
+                row = db.payment(_int(args.get("payment_id"), "شناسه پرداخت", 1))
+                if row is not None:
+                    unit = db.unit(row["unit_id"])
+                    details["اطلاعات فعلی پرداخت"] = {
+                        "واحد": unit["number"] if unit else row["unit_id"],
+                        "مبلغ": row["amount"], "تاریخ": row["paid_at"],
+                        "نوع": row["payment_type"]}
+            elif action in ("update_expense", "delete_expense"):
+                row = db.expense(_int(args.get("expense_id"), "شناسه هزینه", 1))
+                if row is not None:
+                    details["اطلاعات فعلی هزینه"] = {
+                        "عنوان": row["title"], "مبلغ": row["amount"],
+                        "تاریخ": row["paid_at"], "دسته‌بندی": row["category"]}
+            elif action in ("update_income", "delete_income"):
+                row = db.income(_int(args.get("income_id"), "شناسه درآمد", 1))
+                if row is not None:
+                    details["اطلاعات فعلی درآمد"] = {
+                        "عنوان": row["title"], "مبلغ": row["amount"],
+                        "تاریخ": row["received_at"], "منبع": row["source"]}
+        except (ValueError, TypeError):
+            pass
+    return labels.get(action, action) + "\n" + json.dumps(details, ensure_ascii=False, sort_keys=True)
