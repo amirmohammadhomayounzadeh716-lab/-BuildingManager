@@ -41,6 +41,19 @@ class AIAgentProtocolTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_agent_reply("do whatever you want")
 
+    def test_parses_json_inside_markdown_fence(self):
+        fence = chr(96) * 3
+        raw = fence + "json" + chr(10) + '{"type":"final","message":"سلام"}' + chr(10) + fence
+        self.assertEqual(parse_agent_reply(raw)["message"], "سلام")
+
+    def test_extracts_json_surrounded_by_explanation(self):
+        raw = "پاسخ ساختاریافته:" + chr(10) + '{"type":"action","action":"get_summary","arguments":{},"message":"گزارش"}' + chr(10) + "تمام"
+        self.assertEqual(parse_agent_reply(raw)["action"], "get_summary")
+
+    def test_handles_braces_inside_json_strings(self):
+        raw = '{"type":"final","message":"متن دارای {آکولاد} است"}'
+        self.assertIn("{آکولاد}", parse_agent_reply(raw)["message"])
+
     def test_allowlist_is_not_empty(self):
         self.assertIn("create_unit", ALLOWED_ACTIONS)
         self.assertIn("delete_payment", ALLOWED_ACTIONS)

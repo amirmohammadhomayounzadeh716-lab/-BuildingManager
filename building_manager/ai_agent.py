@@ -4,8 +4,10 @@ import json
 from .i18n import KIND_CHARGE, KIND_CONTRIB, ST_OWNER, ST_TENANT, LEGACY_ST_VACANT
 
 SYSTEM_PROMPT = """You are the BuildingManager action agent.
-Return one JSON object only. For action: {"type":"action","action":"name","arguments":{},"message":"Persian progress"}
+Return exactly one valid JSON object and nothing else. Do not add Markdown fences, explanations, or text before or after the JSON.
+For action: {"type":"action","action":"name","arguments":{},"message":"Persian progress"}
 For final: {"type":"final","message":"Persian answer"}
+When the user asks about current building records, payments, expenses, income, balances, debtors, or summaries, you MUST call the matching list/get action before answering. Never guess or invent database values. After receiving ACTION_RESULT, summarize only the returned data. Use a final object only for greetings, general questions, or after the requested data has been retrieved.
 Actions:
 - list_units {}
 - list_payments {"year":1405,"month":2}
@@ -59,35 +61,61 @@ ALLOWED_ACTIONS = {
 }
 
 
+def _extract_agent_json(text):
+    """Extract the first complete agent JSON object, even inside fences or prose."""
+    for start, char in enumerate(text):
+        if char != "{":
+            continue
+        depth = 0
+        in_string = False
+        escaped = False
+        for end in range(start, len(text)):
+            current = text[end]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif current == "\\":
+                    escaped = True
+                elif current == '"':
+                    in_string = False
+                continue
+            if current == '"':
+                in_string = True
+            elif current == "{":
+                depth += 1
+            elif current == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        candidate = json.loads(text[start:end + 1])
+                    except (TypeError, ValueError):
+                        break
+                    if isinstance(candidate, dict) and candidate.get("type") in ("action", "final"):
+                        return candidate
+                    break
+    raise ValueError("پاسخ مدل قالب JSON معتبر ندارد.")
+
+
 def parse_agent_reply(raw):
     if not isinstance(raw, str):
         raise ValueError("پاسخ عامل معتبر نیست.")
     text = raw.strip()
-    fence = chr(96) * 3
-    if text.startswith(fence):
-        lines = text.splitlines()
-        lines = lines[1:] if lines else lines
-        if lines and lines[-1].strip() == fence:
-            lines = lines[:-1]
-        text = "\n".join(lines).strip()
-    try:
-        data = json.loads(text)
-    except (TypeError, ValueError):
-        raise ValueError("پاسخ مدل قالب JSON معتبر ندارد.") from None
-    if not isinstance(data, dict):
-        raise ValueError("ساختار پاسخ عامل معتبر نیست.")
+    if not text:
+        raise ValueError("پاسخ عامل خالی است.")
+    data = _extract_agent_json(text)
     if data.get("type") == "final":
         msg = data.get("message")
         if not isinstance(msg, str) or not msg.strip():
             raise ValueError("پاسخ نهایی خالی است.")
         return {"type": "final", "message": msg.strip()}
-    if data.get("type") != "action":
-        raise ValueError("نوع پاسخ عامل ناشناخته است.")
     action, args = data.get("action"), data.get("arguments", {})
-    if action not in ALLOWED_ACTIONS or not isinstance(args, dict):
+    if not isinstance(action, str) or action not in ALLOWED_ACTIONS or not isinstance(args, dict):
         raise ValueError("عملیات درخواستی مجاز یا معتبر نیست.")
+    message = data.get("message", "")
+    if not isinstance(message, str):
+        message = ""
     return {"type": "action", "action": action, "arguments": args,
-            "message": str(data.get("message") or "").strip()}
+            "message": message.strip()}
 
 
 def _int(value, label, minimum=0):

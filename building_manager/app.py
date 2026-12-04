@@ -2,11 +2,13 @@ from .reports import *
 import threading
 from .ai_provider import request_ai
 from .ai_chat import AIChatWindow
+from .shortcuts import clipboard_action_for_event
 
 class App(tk.Tk, ReportsMixin):
     def __init__(self):
         super().__init__()
         self._install_clipboard_shortcuts()
+        self._install_app_shortcuts()
         self.db = Database()
         self._ai_chat_window = None
         i18n.set_language(self.db.get("language"))
@@ -28,16 +30,8 @@ class App(tk.Tk, ReportsMixin):
         """Install consistent clipboard shortcuts and a context menu for text controls."""
         tag = "BuildingManagerClipboard"
         self._clipboard_tag = tag
-        for sequence, action in (
-            ("<Control-c>", "copy"), ("<Control-C>", "copy"),
-            ("<Control-x>", "cut"), ("<Control-X>", "cut"),
-            ("<Control-v>", "paste"), ("<Control-V>", "paste"),
-            ("<Control-a>", "select_all"), ("<Control-A>", "select_all"),
-            ("<Control-Insert>", "copy"), ("<Shift-Insert>", "paste"),
-            ("<Shift-Delete>", "cut"),
-        ):
-            self.bind_class(tag, sequence,
-                            lambda event, op=action: self._clipboard_action(event, op))
+        # A single KeyPress dispatcher is layout-independent (Persian/English keyboard).
+        self.bind_class(tag, "<KeyPress>", self._clipboard_keypress)
         self.bind_all("<FocusIn>", self._clipboard_attach, add="+")
         self.bind_all("<Button-3>", self._clipboard_context_menu, add="+")
         self._clipboard_menu = tk.Menu(self, tearoff=0)
@@ -84,13 +78,77 @@ class App(tk.Tk, ReportsMixin):
         if isinstance(widget, tk.Listbox):
             return "\n".join(widget.get(index) for index in widget.curselection())
         try:
-            return widget.selection_get()
-        except (tk.TclError, AttributeError):
+            start = widget.index("sel.first")
+            end = widget.index("sel.last")
+            return widget.get()[start:end]
+        except (tk.TclError, AttributeError, TypeError):
             return ""
 
     def _clipboard_action(self, event, action):
         widget = event.widget
         self._clipboard_action_on(widget, action)
+        return "break"
+
+    def _clipboard_keypress(self, event):
+        action = clipboard_action_for_event(event)
+        if action is None:
+            return None
+        widget = event.widget
+        try:
+            if widget.winfo_class() not in {"Entry", "TEntry", "Text", "TCombobox", "TSpinbox", "Listbox"}:
+                return None
+        except (tk.TclError, AttributeError):
+            return None
+        self._clipboard_action_on(widget, action)
+        return "break"
+
+    def _install_app_shortcuts(self):
+        """Global navigation and common application commands."""
+        self.bind_all("<F1>", self._shortcut_help, add="+")
+        for number, page in (
+            ("1", "dashboard"), ("2", "month"), ("3", "units"),
+            ("4", "debtors"), ("5", "settings"),
+        ):
+            self.bind_all(
+                "<Control-Key-" + number + ">",
+                lambda event, target=page: self._shortcut_navigate(event, target),
+                add="+",
+            )
+        self.bind_all("<Control-Shift-KeyPress-B>", self._shortcut_backup, add="+")
+        self.bind_all("<Control-Shift-KeyPress-R>", self._shortcut_restore, add="+")
+
+    def _shortcut_focus_is_editable(self):
+        widget = self.focus_get()
+        if widget is None:
+            return False
+        try:
+            return (
+                widget.winfo_class() in {"Entry", "TEntry", "Text", "TCombobox", "TSpinbox"}
+                and self._clipboard_editable(widget)
+            )
+        except (tk.TclError, AttributeError):
+            return False
+
+    def _shortcut_help(self, _event=None):
+        self.show("help")
+        return "break"
+
+    def _shortcut_navigate(self, _event, page):
+        if self._shortcut_focus_is_editable():
+            return None
+        self.show(page)
+        return "break"
+
+    def _shortcut_backup(self, _event=None):
+        if self._shortcut_focus_is_editable():
+            return None
+        self.do_backup()
+        return "break"
+
+    def _shortcut_restore(self, _event=None):
+        if self._shortcut_focus_is_editable():
+            return None
+        self.do_restore()
         return "break"
 
     def _clipboard_action_for_focus(self, action):
@@ -165,6 +223,7 @@ class App(tk.Tk, ReportsMixin):
         try:
             if widget.winfo_class() not in {"Entry", "TEntry", "Text", "TCombobox", "TSpinbox", "Listbox"}:
                 return
+            self._clipboard_attach(event)
             self._clipboard_context_target = widget
             self._clipboard_menu.tk_popup(event.x_root, event.y_root)
             return "break"
@@ -271,19 +330,36 @@ class App(tk.Tk, ReportsMixin):
         opts = dict(bg=c["surface"], fg=c["fg"], activebackground=c["select_bg"], activeforeground=c["select_fg"])
         menu = tk.Menu(self, tearoff=False, **opts)
         file_menu = tk.Menu(menu, tearoff=False, **opts)
-        file_menu.add_command(label=T("پشتیبان‌گیری"), command=self.do_backup)
-        file_menu.add_command(label=T("بازیابی پشتیبان"), command=self.do_restore)
+        file_menu.add_command(label=T("پشتیبان‌گیری") + "    Ctrl+Shift+B", command=self.do_backup)
+        file_menu.add_command(label=T("بازیابی پشتیبان") + "    Ctrl+Shift+R", command=self.do_restore)
         file_menu.add_separator()
         file_menu.add_command(label=T("خروج"), command=self.on_close)
         menu.add_cascade(label=T("پرونده"), menu=file_menu)
         menu.add_command(label=T("دسته‌بندی‌ها"), command=self.manage_categories)
         menu.add_command(label=T("تنظیمات"), command=lambda: self.show("settings"))
         help_menu = tk.Menu(menu, tearoff=False, **opts)
-        help_menu.add_command(label=T("راهنمای استفاده"), command=lambda: self.show("help"))
+        help_menu.add_command(label=T("راهنمای استفاده") + "    F1", command=lambda: self.show("help"))
+        help_menu.add_command(label=T("میانبرهای صفحه‌کلید"), command=self.show_shortcuts)
         help_menu.add_separator()
         help_menu.add_command(label=T("گزارش خطاها"), command=self.show_error_log)
         menu.add_cascade(label=T("راهنما"), menu=help_menu)
         self.config(menu=menu)
+
+    def show_shortcuts(self):
+        text = (
+            "Ctrl+C    کپی\\n"
+            "Ctrl+X    برش\\n"
+            "Ctrl+V    پیست\\n"
+            "Ctrl+A    انتخاب همه\\n"
+            "Ctrl+Insert    کپی\\n"
+            "Shift+Insert    پیست\\n"
+            "Shift+Delete    برش\\n"
+            "Ctrl+1 تا Ctrl+5    جابه‌جایی بین صفحه‌ها\\n"
+            "Ctrl+Shift+B    پشتیبان‌گیری\\n"
+            "Ctrl+Shift+R    بازیابی پشتیبان\\n"
+            "F1    راهنمای استفاده"
+        )
+        messagebox.showinfo(T("میانبرهای صفحه‌کلید"), text, parent=self)
 
     def build_shell(self):
         for child in self.winfo_children():

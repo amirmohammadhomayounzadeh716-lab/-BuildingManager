@@ -24,6 +24,7 @@ class AIChatWindow:
         self.pending_action = None
         self.agent_context = []
         self.step_count = 0
+        self.format_retry_count = 0
         self._updating_list = False
 
         self.window = tk.Toplevel(app)
@@ -141,6 +142,9 @@ class AIChatWindow:
             highlightbackground=c["border"], highlightcolor=c["accent"],
             font=(self.font_family, 10))
         self.prompt.pack(fill="x", expand=True, pady=(0, 8))
+        # Enter sends; Shift+Enter inserts a newline. Ctrl+Enter remains an alias.
+        self.prompt.bind("<Return>", self._send_shortcut)
+        self.prompt.bind("<Shift-Return>", self._insert_newline_shortcut)
         self.prompt.bind("<Control-Return>", self._send_shortcut)
         buttons = ttk.Frame(composer, style="Agent.TFrame")
         buttons.pack(fill="x")
@@ -244,6 +248,11 @@ class AIChatWindow:
         self.send_message()
         return "break"
 
+    def _insert_newline_shortcut(self, _event=None):
+        if not self.busy:
+            self.prompt.insert("insert", "\n")
+        return "break"
+
     def send_message(self):
         if self.busy:
             return
@@ -266,6 +275,7 @@ class AIChatWindow:
         self._refresh_conversations(select_id=cid)
         self.agent_context = []
         self.step_count = 0
+        self.format_retry_count = 0
         self.cancel_event = threading.Event()
         self.run_active = True
         self.busy = True
@@ -275,7 +285,7 @@ class AIChatWindow:
         self.status.configure(text=T("در حال تحلیل درخواست..."))
         self._request_next(cid)
 
-    def _request_next(self, cid):
+    def _request_next(self, cid, repair_answer=None):
         if not self.run_active or self.cancel_event.is_set():
             return
         provider = self.db.get("ai_provider", "api")
@@ -285,7 +295,17 @@ class AIChatWindow:
         system = SYSTEM_PROMPT + "\nCurrent Jalali period: {}/{}".format(self.app.year, self.app.month)
         history = self.messages[-8:] + self.agent_context[-10:]
         outgoing = [{"role": "system", "content": system}] + history
-        if outgoing[-1]["role"] != "user":
+        if repair_answer is not None:
+            outgoing.extend([
+                {"role": "assistant", "content": str(repair_answer)[:12000]},
+                {"role": "user", "content": (
+                    "Your previous response did not contain a valid agent JSON object. "
+                    "Return exactly one JSON object matching the required action/final schema. "
+                    "For a request about building records, choose the appropriate allowed action; "
+                    "do not answer from guesses. Do not use Markdown fences or surrounding prose."
+                )},
+            ])
+        elif outgoing[-1]["role"] != "user":
             outgoing.append({"role": "user", "content": "Continue with the next step or provide the final answer."})
         cancel_event = self.cancel_event
         self.status.configure(text=T("در حال ارتباط با مدل..."))
@@ -313,6 +333,17 @@ class AIChatWindow:
         try:
             result = parse_agent_reply(answer)
         except Exception as exc:
+            if self.format_retry_count < 1:
+                self.format_retry_count += 1
+                self.status.configure(text=T("در حال تحلیل درخواست..."))
+                self._request_next(cid, repair_answer=answer)
+                return
+            fallback = str(answer or "").strip()
+            if fallback:
+                self.db.ai_add_message(cid, "assistant", fallback[:4000])
+                if self.conversation_id == cid:
+                    self.messages.append({"role": "assistant", "content": fallback[:4000]})
+                    self._render_messages()
             self._append_activity(str(exc), "error")
             self._finish_run(T("پاسخ مدل قابل اجرا نبود."))
             return
