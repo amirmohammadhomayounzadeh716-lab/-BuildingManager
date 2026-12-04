@@ -24,5 +24,5 @@ class ClipboardShortcutTests(unittest.TestCase):
         self.assertIsNone(clipboard_action_for_event(self.event(67, "c", 0)))
 
 
-if __test__:
+if __name__ == "__main__":
     unittest.main()
