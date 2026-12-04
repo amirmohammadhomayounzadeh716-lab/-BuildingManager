@@ -29,6 +29,20 @@ def _protect_windows(data, decrypt=False):
         raise OSError("Windows DPAPI is unavailable on this platform.")
     crypt32 = ctypes.windll.crypt32
     kernel32 = ctypes.windll.kernel32
+    crypt32.CryptProtectData.argtypes = [
+        ctypes.POINTER(_DATA_BLOB), ctypes.c_wchar_p,
+        ctypes.POINTER(_DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p,
+        ctypes.c_uint32, ctypes.POINTER(_DATA_BLOB)
+    ]
+    crypt32.CryptProtectData.restype = ctypes.c_int
+    crypt32.CryptUnprotectData.argtypes = [
+        ctypes.POINTER(_DATA_BLOB), ctypes.POINTER(ctypes.c_wchar_p),
+        ctypes.POINTER(_DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p,
+        ctypes.c_uint32, ctypes.POINTER(_DATA_BLOB)
+    ]
+    crypt32.CryptUnprotectData.restype = ctypes.c_int
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
     source, source_buffer = _blob(data)
     target = _DATA_BLOB()
     description = ctypes.c_wchar_p()
@@ -40,7 +54,7 @@ def _protect_windows(data, decrypt=False):
         )
     else:
         ok = crypt32.CryptProtectData(
-            ctypes.byref(source), "BuildingManager AI API key", None, None, None,
+            ctypes.byref(source), ctypes.c_wchar_p("BuildingManager AI API key"), None, None, None,
             flags, ctypes.byref(target)
         )
     if not ok:
