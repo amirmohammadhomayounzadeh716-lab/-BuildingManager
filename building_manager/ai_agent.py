@@ -37,6 +37,9 @@ Actions:
 - delete_income_source {"name":"..."}
 - navigate {"page":"dashboard|month|units|debtors|settings"}
 - create_backup {}
+- manual_backup {}
+- restore_backup {}
+- show_error_log {}
 - read_settings {}
 - update_settings {"fields":{"appearance":"dark","font_size":"normal","language":"fa","building_name":"..."}}
 - export_report {"report_type":"pdf_month|pdf_multi_month|pdf_annual|pdf_receipt|pdf_debtors|excel_month|excel_annual","payment_id":12,"kind":"charge|contribution"}
@@ -51,7 +54,8 @@ ALLOWED_ACTIONS = {
     "create_income", "update_income", "delete_income", "set_assessment", "set_unit_assessment",
     "list_categories", "add_category", "rename_category", "delete_category",
     "list_income_sources", "add_income_source", "rename_income_source", "delete_income_source",
-    "navigate", "create_backup", "read_settings", "update_settings", "export_report",
+    "navigate", "create_backup", "manual_backup", "restore_backup", "show_error_log",
+    "read_settings", "update_settings", "export_report",
 }
 
 
@@ -380,6 +384,15 @@ def execute_action(app, action, args):
     if action == "create_backup":
         db.auto_backup()
         return {"created": True, "note": "پشتیبان خودکار در پوشه پشتیبان‌های برنامه ایجاد شد."}
+    if action == "manual_backup":
+        app.do_backup()
+        return {"started": True, "note": "پنجره انتخاب محل ذخیره پشتیبان نمایش داده می‌شود."}
+    if action == "restore_backup":
+        app.do_restore()
+        return {"started": True, "note": "پنجره انتخاب پشتیبان و تأیید جایگزینی اطلاعات نمایش داده می‌شود."}
+    if action == "show_error_log":
+        app.show_error_log()
+        return {"opened": True, "note": "گزارش خطاها در برنامه باز شد."}
     if action == "read_settings":
         keys = ("building_name", "address", "manager", "phone", "appearance",
                 "font_size", "language", "multi_account_enabled",
@@ -468,8 +481,9 @@ def action_preview(action, args, app=None):
         "rename_category": "تغییر نام دسته‌بندی", "delete_category": "حذف دسته‌بندی",
         "list_income_sources": "نمایش منابع درآمد", "add_income_source": "افزودن منبع درآمد",
         "rename_income_source": "تغییر نام منبع درآمد", "delete_income_source": "حذف منبع درآمد",
-        "navigate": "رفتن به صفحه", "create_backup": "تهیه نسخه پشتیبان",
-        "read_settings": "خواندن تنظیمات", "update_settings": "تغییر تنظیمات",
+        "navigate": "رفتن به صفحه", "create_backup": "تهیه نسخه پشتیبان خودکار",
+        "manual_backup": "تهیه نسخه پشتیبان", "restore_backup": "بازیابی نسخه پشتیبان",
+        "show_error_log": "نمایش گزارش خطاها", "read_settings": "خواندن تنظیمات", "update_settings": "تغییر تنظیمات",
         "export_report": "ساخت گزارش یا خروجی"}
     details = dict(args)
     if app is not None:
