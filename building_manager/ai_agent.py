@@ -26,6 +26,13 @@ def parse_agent_reply(raw):
     if not isinstance(raw, str):
         raise ValueError("پاسخ عامل معتبر نیست.")
     text = raw.strip()
+    fence = chr(96) * 3
+    if text.startswith(fence):
+        lines = text.splitlines()
+        lines = lines[1:] if lines else lines
+        if lines and lines[-1].strip() == fence:
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
