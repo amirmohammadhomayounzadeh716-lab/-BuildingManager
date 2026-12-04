@@ -114,8 +114,8 @@ class App(tk.Tk, ReportsMixin):
                 lambda event, target=page: self._shortcut_navigate(event, target),
                 add="+",
             )
-        self.bind_all("<Control-Shift-Key-b>", self._shortcut_backup, add="+")
-        self.bind_all("<Control-Shift-Key-r>", self._shortcut_restore, add="+")
+        self.bind_all("<Control-Shift-KeyPress-B>", self._shortcut_backup, add="+")
+        self.bind_all("<Control-Shift-KeyPress-R>", self._shortcut_restore, add="+")
 
     def _shortcut_focus_is_editable(self):
         widget = self.focus_get()
