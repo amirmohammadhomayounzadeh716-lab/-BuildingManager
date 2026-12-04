@@ -1,4 +1,5 @@
 from .reports import *
+from .ai_secrets import load_api_key, save_api_key
 import threading
 from .ai_provider import request_ai
 from .ai_chat import AIChatWindow
@@ -6,6 +7,8 @@ from .ai_chat import AIChatWindow
 class App(tk.Tk, ReportsMixin):
     def __init__(self):
         super().__init__()
+        # Load the optional API credential from per-user protected storage.
+        self._ai_api_key = load_api_key()
         self._install_clipboard_shortcuts()
         self.db = Database()
         self._ai_chat_window = None
@@ -1630,7 +1633,7 @@ class App(tk.Tk, ReportsMixin):
             ai_box, textvariable=ai_key_var, width=38, show="*"))
         disclaimer = "\n".join((
             T("مدل محلی باید API سازگار با OpenAI ارائه کند؛ نمونه Ollama: {}.", "http://127.0.0.1:11434/v1"),
-            T("کلید API فقط تا زمان بازبودن برنامه در حافظه نگهداری می‌شود و با بستن برنامه پاک می‌شود."),
+            T("کلید API خارج از پایگاه داده و به‌صورت محافظت‌شده برای همین کاربر ذخیره می‌شود."),
             T("هنگام استفاده از عامل اجرایی، متن درخواست و اطلاعاتی از پایگاه داده که برای انجام عملیات لازم است، به سرویس هوش مصنوعی انتخاب‌شده ارسال می‌شود؛ از ارسال اطلاعات حساس خودداری کنید و پیش از هر تغییر آن را بررسی کنید."),
             T("تاریخچه گفت‌وگوها و داده‌های اصلی برنامه به‌صورت محلی در SQLite ذخیره می‌شوند."),
         ))
@@ -1781,8 +1784,13 @@ class App(tk.Tk, ReportsMixin):
             if values["account1_pdf"] == values["account2_pdf"]:
                 return self.error("نام نمایشی دو حساب در گزارش‌ها نباید یکسان باشد.")
             values.update({key: var.get() for key, var in export_sort_vars.items()})
-            # Keep credentials in memory only; never write the API key to SQLite.
-            self._ai_api_key = ai_key_var.get().strip()
+            # Keep the API key out of SQLite; persist it in per-user protected storage.
+            new_ai_api_key = ai_key_var.get().strip()
+            try:
+                save_api_key(new_ai_api_key)
+            except Exception as exc:
+                return self.error("ذخیره کلید API انجام نشد: {}", exc)
+            self._ai_api_key = new_ai_api_key
             values.update({
                 "initial_export_balance": initial1, "initial_saman_balance": initial2,
                 "font_size": next((k for k, l in fonts if l == font_var.get()), "normal"),
