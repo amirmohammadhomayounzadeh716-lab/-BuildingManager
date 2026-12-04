@@ -14,11 +14,11 @@ Use only these actions. Never invent IDs, amounts, dates or records. Use list ac
 """.strip()
 
 ALLOWED_ACTIONS = {
-    "list_units", "list_payments", "list_expenses", "list_incomes", "get_summary",
+    "list_units", "list_payments", "list_expenses", "list_incomes", "list_debtors", "get_summary",
     "create_unit", "update_unit", "delete_unit",
     "create_payment", "update_payment", "delete_payment",
     "create_expense", "update_expense", "delete_expense",
-    "create_income", "update_income", "delete_income", "set_assessment",
+    "create_income", "update_income", "delete_income", "set_assessment", "set_unit_assessment",
 }
 
 
@@ -139,6 +139,22 @@ def execute_action(app, action, args):
     if action == "get_summary":
         y, m = _period(args, app)
         return {"year": y, "month": m, "summary": db.overview(y, m)}
+    if action == "list_debtors":
+        y, m = _period(args, app)
+        kind = args.get("kind", "charge")
+        kind = KIND_CHARGE if kind == "charge" else (KIND_CONTRIB if kind == "contribution" else kind)
+        if kind not in (KIND_CHARGE, KIND_CONTRIB):
+            raise ValueError("نوع بدهی باید charge یا contribution باشد.")
+        items = []
+        for unit in db.units():
+            statement = db.statement(kind, y, m, unit["id"])
+            if statement["balance"] > 0:
+                items.append({"unit_id": unit["id"], "unit_number": unit["number"],
+                              "payer": db.payer_name(unit, kind),
+                              "phone": db.payer_phone(unit, kind),
+                              "balance": statement["balance"], "paid": statement["paid"],
+                              "payable": statement["payable"]})
+        return {"year": y, "month": m, "kind": kind, "count": len(items), "items": items}
     if action in ("create_unit", "update_unit"):
         uid, fields, old = None, args, None
         if action == "update_unit":
@@ -238,6 +254,19 @@ def execute_action(app, action, args):
         db.save_income(rid, data)
         app.render()
         return {"saved": True, "income_id": rid, "title": data["title"], "amount": data["amount"]}
+    if action == "set_unit_assessment":
+        uid = _unit_id(db, args)
+        kind = args.get("kind")
+        kind = KIND_CHARGE if kind == "charge" else (KIND_CONTRIB if kind == "contribution" else kind)
+        if kind not in (KIND_CHARGE, KIND_CONTRIB):
+            raise ValueError("نوع شارژ یا پرداختی معتبر نیست.")
+        y, m = _period(args, app)
+        amount = args.get("amount")
+        if amount is not None:
+            amount = _int(amount, "مبلغ", 0)
+        db.set_unit_overrides(kind, y, m, {uid: amount})
+        app.render()
+        return {"saved": True, "unit_id": uid, "year": y, "month": m, "amount": amount}
     if action == "set_assessment":
         kind = args.get("kind")
         kind = KIND_CHARGE if kind == "charge" else (KIND_CONTRIB if kind == "contribution" else kind)
@@ -258,7 +287,8 @@ def action_preview(action, args, app=None):
         "create_payment": "ثبت پرداخت", "update_payment": "ویرایش پرداخت", "delete_payment": "حذف پرداخت",
         "create_expense": "ثبت هزینه", "update_expense": "ویرایش هزینه", "delete_expense": "حذف هزینه",
         "create_income": "ثبت درآمد", "update_income": "ویرایش درآمد", "delete_income": "حذف درآمد",
-        "set_assessment": "تغییر مبلغ شارژ/پرداختی", "list_units": "نمایش واحدها",
+        "set_assessment": "تغییر مبلغ شارژ/پرداختی", "set_unit_assessment": "تغییر مبلغ اختصاصی واحد",
+        "list_units": "نمایش واحدها", "list_debtors": "نمایش بدهکاران",
         "list_payments": "نمایش پرداخت‌ها", "list_expenses": "نمایش هزینه‌ها",
         "list_incomes": "نمایش درآمدها", "get_summary": "دریافت خلاصه مالی"}
     details = dict(args)
