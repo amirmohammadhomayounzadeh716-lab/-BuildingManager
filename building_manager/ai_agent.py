@@ -97,9 +97,29 @@ def _int(value, label, minimum=0):
         n = int(value)
     except (TypeError, ValueError, OverflowError):
         raise ValueError(label + " باید عدد صحیح باشد.") from None
+    # int(12.8) silently truncates to 12; never let the preview differ from
+    # the value that is actually stored. Accept only mathematically integral numbers.
+    if isinstance(value, float) and not value.is_integer():
+        raise ValueError(label + " باید عدد صحیح باشد.")
+    if isinstance(value, str) and value.strip() != str(n):
+        # Keep ordinary signed/zero-padded integer strings compatible, but reject
+        # decimal/exponent spellings instead of silently coercing them.
+        try:
+            if int(value.strip()) != n:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError(label + " باید عدد صحیح باشد.") from None
     if n < minimum:
         raise ValueError(label + " معتبر نیست.")
     return n
+
+
+def _strict_bool(value, label, default=False, allow_db_integer=False):
+    if isinstance(value, bool):
+        return value
+    if allow_db_integer and type(value) is int and value in (0, 1):
+        return bool(value)
+    raise ValueError(label + " باید مقدار بولی معتبر (true یا false) باشد.")
 
 
 def _text(data, key, label):
@@ -150,7 +170,13 @@ def _unit_data(fields, old=None):
     data["status"] = ST_TENANT if status in ("tenant", ST_TENANT) else ST_OWNER
     for key in ("floor", "owner", "owner_phone", "tenant", "tenant_phone", "notes"):
         data[key] = str(data.get(key) or "").strip()
-    data["active"] = bool(data.get("active", True))
+    if "active" in fields:
+        data["active"] = _strict_bool(fields["active"], "وضعیت فعال بودن واحد")
+    elif "active" in old_keys:
+        data["active"] = _strict_bool(old["active"], "وضعیت فعال بودن واحد",
+                                      allow_db_integer=True)
+    else:
+        data["active"] = True
     return data
 
 
@@ -468,7 +494,8 @@ def execute_action(app, action, args):
             raise ValueError("نوع شارژ یا پرداختی معتبر نیست.")
         y, m = _period(args, app)
         amount = _int(args.get("amount"), "مبلغ", 0)
-        through = bool(args.get("through_year_end", False))
+        through = _strict_bool(args.get("through_year_end", False),
+                                "اعمال شارژ تا پایان سال")
         db.set_default_assessment(kind, y, m, amount, through)
         app.render()
         return {"saved": True, "year": y, "month": m, "amount": amount, "through_year_end": through}
@@ -497,12 +524,31 @@ def action_preview(action, args, app=None):
     if app is not None:
         db = app.db
         try:
-            if action in ("update_unit", "delete_unit"):
+            if action in ("create_payment", "set_unit_assessment"):
+                uid = _unit_id(db, args)
+                row = db.unit(uid)
+                if row is not None:
+                    kind = args.get("kind", "charge")
+                    kind = KIND_CHARGE if kind == "charge" else (
+                        KIND_CONTRIB if kind == "contribution" else kind)
+                    details["واحد هدف"] = {
+                        "شناسه": uid, "شماره واحد": row["number"],
+                        "پرداخت‌کننده": db.payer_name(row, kind)}
+            elif action in ("update_unit", "delete_unit"):
                 row = db.unit(_int(args.get("unit_id"), "شناسه واحد", 1))
                 if row is not None:
                     details["اطلاعات فعلی واحد"] = {
                         "شماره": row["number"], "مالک": row["owner"],
                         "مستأجر": row["tenant"], "فعال": bool(row["active"])}
+                    if action == "delete_unit":
+                        history_count = sum(
+                            db.val("SELECT COUNT(*) FROM {} WHERE unit_id=?".format(table),
+                                   (_int(args.get("unit_id"), "شناسه واحد", 1),))
+                            for table in ("payments", "unit_charges", "unit_payments"))
+                        details["سابقه مالی مرتبط"] = history_count
+                        details["نتیجه مورد انتظار"] = (
+                            "بایگانی واحد (به دلیل وجود سابقه مالی)"
+                            if history_count else "حذف دائمی واحد (بدون سابقه مالی)")
             elif action in ("update_payment", "delete_payment"):
                 row = db.payment(_int(args.get("payment_id"), "شناسه پرداخت", 1))
                 if row is not None:
@@ -523,6 +569,12 @@ def action_preview(action, args, app=None):
                     details["اطلاعات فعلی درآمد"] = {
                         "عنوان": row["title"], "مبلغ": row["amount"],
                         "تاریخ": row["received_at"], "منبع": row["source"]}
+            elif action == "delete_category":
+                name = _text(args, "name", "نام دسته‌بندی")
+                details["تعداد هزینه‌های منتقل‌شونده به سایر"] = db.category_usage(name)
+            elif action == "delete_income_source":
+                name = _text(args, "name", "نام منبع درآمد")
+                details["تعداد درآمدهای منتقل‌شونده به سایر"] = db.income_source_usage(name)
         except (ValueError, TypeError):
             pass
     return labels.get(action, action) + "\n" + json.dumps(details, ensure_ascii=False, sort_keys=True)
