@@ -55,7 +55,7 @@ jobs:
 
       - name: Build application directory
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --name BuildingManager --icon=icon.ico --add-data "icon.ico;." --collect-all reportlab --collect-all openpyxl --collect-all arabic_reshaper --collect-all bidi --collect-all sounddevice --collect-all numpy main.py
+          pyinstaller --noconfirm --clean --onedir --windowed --name BuildingManager --icon=icon.ico --add-data "icon.ico;." --collect-all reportlab --collect-all openpyxl --collect-all arabic_reshaper --collect-all bidi main.py
 
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
