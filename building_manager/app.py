@@ -1835,7 +1835,7 @@ class App(tk.Tk, ReportsMixin):
         ai_tts_model_var = tk.StringVar(value=db.get("ai_tts_model", "tts-1"))
         ai_tts_voice_var = tk.StringVar(value=db.get("ai_tts_voice", "alloy"))
         ai_memory_enabled_var = tk.StringVar(value=db.get("ai_memory_enabled", "0"))
-        ai_memory_text = tk.Text(tabs[4], height=5, wrap="word")
+        ai_memory_text = tk.Text(memory_box, height=5, wrap="word")
         ai_memory_text.insert("1.0", db.get("ai_memory_text", ""))
         ai_box = group(tabs[4], "اتصال اختیاری به سرویس هوش مصنوعی")
         row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(
@@ -1868,9 +1868,13 @@ class App(tk.Tk, ReportsMixin):
         row(memory_box, 0, "فعال بودن حافظه (1=فعال)", ttk.Combobox(
             memory_box, textvariable=ai_memory_enabled_var, values=["0", "1"],
             state="readonly", width=35))
-        ttk.Label(memory_box, text=T("یادداشت‌ها و ترجیحات ماندگار که با فعال بودن حافظه به مدل فرستاده می‌شوند:")).pack(
-            anchor="e" if rtl else "w", padx=12, pady=(8, 2))
-        ai_memory_text.pack(in_=memory_box, fill="x", expand=True, padx=12, pady=(0, 10))
+        memory_box.grid_columnconfigure(0, weight=1)
+        memory_box.grid_columnconfigure(1, weight=1)
+        ttk.Label(
+            memory_box,
+            text=T("یادداشت‌ها و ترجیحات ماندگار که با فعال بودن حافظه به مدل فرستاده می‌شوند:"),
+        ).grid(row=1, column=0, columnspan=2, sticky=text_anchor(), padx=12, pady=(8, 2))
+        ai_memory_text.grid(row=2, column=0, columnspan=2, sticky="nsew", padx=12, pady=(0, 10))
         disclaimer = "\n".join((
             T("مدل محلی باید API سازگار با OpenAI ارائه کند؛ نمونه Ollama: {}.", "http://127.0.0.1:11434/v1"),
             T("کلید API خارج از پایگاه داده و به‌صورت محافظت‌شده برای همین کاربر ذخیره می‌شود."),
