@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - feature/keyboard-shortcuts
       - refactor/modular-v18.7
       - fix/v18.8
       - v18.8
@@ -62,20 +63,13 @@ jobs:
         env:
           RELEASE_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
+          $runtime = Get-Content "building_manager/runtime.py" -Raw
+          if ($runtime -notmatch 'APP_VERSION\s*=\s*"([^"]+)"') {
+            throw "APP_VERSION was not found in building_manager/runtime.py"
+          }
+          $env:APP_VERSION = $Matches[1]
           if ($env:GITHUB_REF_NAME -match '^v(\d+\.\d+(?:\.\d+)?)$') {
             $env:APP_VERSION = $Matches[1]
-          } elseif ($env:GITHUB_REF -eq 'refs/heads/main' -and $env:RELEASE_COMMIT_MESSAGE -like 'Release BuildingManager 19.2*') {
-            $env:APP_VERSION = '19.2'
-          } elseif ($env:GITHUB_REF -eq 'refs/heads/release/19.2') {
-            $env:APP_VERSION = '19.2'
-          } elseif ($env:GITHUB_REF -eq 'refs/heads/release/19.1') {
-            $env:APP_VERSION = '19.1'
-          } elseif ($env:GITHUB_REF -eq 'refs/heads/release/19') {
-            $env:APP_VERSION = '19'
-          } elseif ($env:GITHUB_REF -eq 'refs/heads/release/18.9') {
-            $env:APP_VERSION = '18.9'
-          } else {
-            $env:APP_VERSION = '19'
           }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
 
@@ -167,6 +161,20 @@ jobs:
 
             ### Download and install
             Download BuildingManager_Setup.exe from this release's Assets section.
+          overwrite_files: true
+          files: dist/BuildingManager_Setup.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish BuildingManager v19.3 Release
+        if: github.ref == 'refs/tags/v19.3'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: BuildingManager v19.3 | نسخه 19.3
+          tag_name: v19.3
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: false
+          body_path: RELEASE_NOTES_19.3.md
           overwrite_files: true
           files: dist/BuildingManager_Setup.exe
         env:

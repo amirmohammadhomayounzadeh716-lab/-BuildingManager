@@ -123,13 +123,17 @@ class DataTable(ttk.Frame):
         self._drag = {}
         start, end = side_start(), side_end()
 
+        self.search_entry = None
         if searchable or self.sort_options:
             bar = ttk.Frame(self)
             bar.pack(fill="x", pady=(0, 6))
             if searchable:
                 ttk.Label(bar, text="🔍 " + T("جستجو و فیلتر")).pack(side=start, padx=4)
-                ttk.Entry(bar, textvariable=self.search_var, width=27,
-                          justify="right" if i18n.rtl else "left").pack(side=start, padx=4)
+                self.search_entry = ttk.Entry(
+                    bar, textvariable=self.search_var, width=27,
+                    justify="right" if i18n.rtl else "left",
+                )
+                self.search_entry.pack(side=start, padx=4)
                 ttk.Button(bar, text=T("پاکسازی"), command=lambda: self.search_var.set("")).pack(side=start, padx=4)
                 self.search_var.trace_add("write", lambda *_: self._render())
             if self.sort_options:
