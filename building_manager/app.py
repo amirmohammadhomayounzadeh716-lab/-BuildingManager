@@ -1735,6 +1735,9 @@ class App(tk.Tk, ReportsMixin):
     def page_settings(self, parent):
         self.page_title(parent, T("تنظیمات پیشرفته ساختمان"))
         notebook = ttk.Notebook(parent)
+        # نوار ذخیره پیش از نوت‌بوک pack می‌شود تا فضای ثابت پایین صفحه رزرو شود.
+        save_bar = ttk.Frame(parent)
+        save_bar.pack(side="bottom", fill="x", padx=20, pady=(4, 10))
         notebook.pack(fill="both", expand=True, padx=20, pady=10)
         tabs = [ttk.Frame(notebook) for _ in range(6)]
         labels = ["اطلاعات ساختمان", "تنظیمات ظاهری", "تنظیمات منطقی", "تنظیمات PDF و Excel", "هوش مصنوعی", "کلیدهای میانبر"]
@@ -2196,9 +2199,7 @@ class App(tk.Tk, ReportsMixin):
             self.info("تمامی تنظیمات با موفقیت ذخیره و در محاسبات اعمال شد.")
 
         self._settings_save_callback = save
-        # نوار ذخیره خارج از نوت‌بوک می‌ماند تا در تمام زبانه‌ها همیشه در دسترس باشد.
-        save_bar = ttk.Frame(parent)
-        save_bar.pack(side="bottom", fill="x", padx=20, pady=(4, 10))
+        # دکمه در نوار ثابت پایین صفحه قرار می‌گیرد و با محتوای زبانه‌ها اسکرول نمی‌شود.
         ttk.Button(
             save_bar, text=T("ذخیره کلیه تغییرات تنظیمات"),
             style="Accent.TButton", command=save,
