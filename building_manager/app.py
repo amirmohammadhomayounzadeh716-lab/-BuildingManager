@@ -1742,6 +1742,38 @@ class App(tk.Tk, ReportsMixin):
         # ترتیب زبانه‌ها ثابت است؛ تنظیمات PDF و Excel پیش از زبانه‌ی دستیار هوش مصنوعی قرار دارد.
         for frame, label in order:
             notebook.add(frame, text=T(label))
+
+        # زبانه‌هایی که قبلاً اسکرول نداشتند نیز فقط هنگام سرریز محتوا اسکرول‌بار نشان می‌دهند.
+        def make_scrollable_tab(tab):
+            outer = ttk.Frame(tab)
+            outer.pack(fill="both", expand=True, padx=8, pady=8)
+            canvas = tk.Canvas(
+                outer, highlightthickness=0, bd=0,
+                background=self.colors.get("bg", "#f2f2f2"),
+            )
+            scrollbar = ttk.Scrollbar(
+                outer, orient="vertical", command=canvas.yview,
+            )
+            canvas.configure(yscrollcommand=_autohide_scrollbar(scrollbar))
+            scrollbar.pack(side=side_end(), fill="y")
+            canvas.pack(side=side_start(), fill="both", expand=True)
+            content = ttk.Frame(canvas)
+            window_id = canvas.create_window((0, 0), window=content, anchor="nw")
+
+            def update_region(_event=None):
+                canvas.configure(scrollregion=canvas.bbox("all"))
+
+            def fit_width(event):
+                canvas.itemconfigure(window_id, width=event.width)
+
+            content.bind("<Configure>", update_region)
+            canvas.bind("<Configure>", fit_width)
+            return content
+
+        tab_content = {
+            index: make_scrollable_tab(tabs[index])
+            for index in (0, 1, 4)
+        }
         db, rtl = self.db, i18n.rtl
         label_col, widget_col = (1, 0) if rtl else (0, 1)
 
@@ -1755,7 +1787,7 @@ class App(tk.Tk, ReportsMixin):
             widget.grid(row=index, column=widget_col, padx=10, pady=8)
 
         # --- اطلاعات ساختمان ---
-        box = group(tabs[0], "مشخصات کلی ساختمان")
+        box = group(tab_content[0], "مشخصات کلی ساختمان")
         text_vars = {}
         for index, (label, key) in enumerate([("نام ساختمان", "building_name"), ("آدرس", "address"),
                                               ("نام مدیر", "manager"), ("تلفن مدیر", "phone")]):
@@ -1768,7 +1800,7 @@ class App(tk.Tk, ReportsMixin):
         row(box, 5, "موجودی اولیه کارت دوم", MoneyEntry(box, textvariable=bal2, width=36))
 
         # --- ظاهر ---
-        box = group(tabs[1], "تنظیمات ظاهری نرم‌افزار")
+        box = group(tab_content[1], "تنظیمات ظاهری نرم‌افزار")
         fonts = [("normal", T("عادی (Normal)")), ("large", T("بزرگ (Large)"))]
         themes = [("light", T("روشن")), ("dark", T("تیره"))]
         font_var = tk.StringVar(value=dict(fonts)[db.get("font_size") if db.get("font_size") in dict(fonts) else "normal"])
@@ -1835,7 +1867,7 @@ class App(tk.Tk, ReportsMixin):
         ai_tts_model_var = tk.StringVar(value=db.get("ai_tts_model", "tts-1"))
         ai_tts_voice_var = tk.StringVar(value=db.get("ai_tts_voice", "alloy"))
         ai_memory_enabled_var = tk.StringVar(value=db.get("ai_memory_enabled", "0"))
-        ai_box = group(tabs[4], "اتصال اختیاری به سرویس هوش مصنوعی")
+        ai_box = group(tab_content[4], "اتصال اختیاری به سرویس هوش مصنوعی")
         row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(
             ai_box, textvariable=ai_enabled_var, values=["0", "1"],
             state="readonly", width=35))
@@ -1862,7 +1894,7 @@ class App(tk.Tk, ReportsMixin):
             ai_box, textvariable=ai_tts_model_var, width=38))
         row(ai_box, 9, "صدای خروجی (Voice)", ttk.Entry(
             ai_box, textvariable=ai_tts_voice_var, width=38))
-        memory_box = group(tabs[4], "حافظه بلندمدت قابل مدیریت")
+        memory_box = group(tab_content[4], "حافظه بلندمدت قابل مدیریت")
         ai_memory_text = tk.Text(memory_box, height=5, wrap="word")
         ai_memory_text.insert("1.0", db.get("ai_memory_text", ""))
         row(memory_box, 0, "فعال بودن حافظه (1=فعال)", ttk.Combobox(
@@ -1884,12 +1916,12 @@ class App(tk.Tk, ReportsMixin):
             T("حافظه بلندمدت اختیاری است؛ فقط متن واردشده در کادر حافظه ذخیره و در صورت فعال بودن برای مدل ارسال می‌شود. کلیدهای API در حافظه ذخیره نمی‌شوند."),
         ))
         ttk.Label(
-            tabs[4], text=T(disclaimer), wraplength=850,
+            tab_content[4], text=T(disclaimer), wraplength=850,
             justify="right" if rtl else "left",
         ).pack(anchor="e" if rtl else "w", padx=24, pady=8)
 
         ai_test_status = ttk.Label(
-            tabs[4], text=T("برای نمایش دستیار، آن را فعال و تنظیمات را ذخیره کنید."),
+            tab_content[4], text=T("برای نمایش دستیار، آن را فعال و تنظیمات را ذخیره کنید."),
             style="Muted.TLabel",
         )
         ai_test_status.pack(anchor="e" if rtl else "w", padx=24, pady=(8, 4))
@@ -1947,7 +1979,7 @@ class App(tk.Tk, ReportsMixin):
             threading.Thread(target=worker, daemon=True).start()
 
         test_button = ttk.Button(
-            tabs[4], text=T("آزمایش اتصال"), command=test_ai_connection,
+            tab_content[4], text=T("آزمایش اتصال"), command=test_ai_connection,
         )
         test_button.pack(anchor="e" if rtl else "w", padx=24, pady=8)
 
@@ -2164,7 +2196,13 @@ class App(tk.Tk, ReportsMixin):
             self.info("تمامی تنظیمات با موفقیت ذخیره و در محاسبات اعمال شد.")
 
         self._settings_save_callback = save
-        ttk.Button(parent, text=T("ذخیره کلیه تغییرات تنظیمات"), style="Accent.TButton", command=save).pack(pady=14)
+        # نوار ذخیره خارج از نوت‌بوک می‌ماند تا در تمام زبانه‌ها همیشه در دسترس باشد.
+        save_bar = ttk.Frame(parent)
+        save_bar.pack(side="bottom", fill="x", padx=20, pady=(4, 10))
+        ttk.Button(
+            save_bar, text=T("ذخیره کلیه تغییرات تنظیمات"),
+            style="Accent.TButton", command=save,
+        ).pack(fill="x", ipady=2)
 
     # ------------------------------------------------------------------
     #  پشتیبان‌گیری و خروج
