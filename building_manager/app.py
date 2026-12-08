@@ -157,7 +157,7 @@ class App(tk.Tk, ReportsMixin):
                     children = widget.get_children("")
                     if not children:
                         return False
-                    widget.selection_set(children)
+                    widget.selection_set(*children)
                 else:
                     widget.selection_range(0, "end")
                     widget.icursor("end")
@@ -273,6 +273,24 @@ class App(tk.Tk, ReportsMixin):
             return "break"
         if action == "refresh":
             self.render()
+            return "break"
+        if event is not None and self._is_text_control(event.widget) and action in {
+            "export_pdf", "export_excel", "add_new", "add_unit",
+            "add_payment", "add_expense", "add_income",
+            "open_selected", "edit_selected", "delete_selected",
+        }:
+            return None
+        if action == "add_new":
+            if self.page == "units":
+                self.unit_dialog(None)
+            elif self.page == "month" and self.tab == "payments":
+                self.payment_dialog(None)
+            elif self.page == "month" and self.tab == "expenses":
+                self.expense_dialog(None)
+            elif self.page == "month" and self.tab == "incomes":
+                self.income_dialog(None)
+            else:
+                return None
             return "break"
         table = self._active_table()
         if action == "find":
@@ -1954,6 +1972,9 @@ class App(tk.Tk, ReportsMixin):
                       justify="center").pack(side=side_start(), padx=5)
             change_button = ttk.Button(line, text=T("تغییر"))
             change_button.configure(command=lambda a=action, b=change_button: begin_capture(a, b))
+            change_button.bind(
+                "<FocusOut>", lambda _event: setattr(self, "_shortcut_capture_active", False), add="+",
+            )
             change_button.pack(side=side_start(), padx=3)
             capture_buttons[action] = change_button
             ttk.Button(line, text=T("غیرفعال"),

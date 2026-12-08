@@ -3,7 +3,7 @@ import json
 
 DEFAULT_SHORTCUTS = {
     "copy": "Ctrl+C", "cut": "Ctrl+X", "paste": "Ctrl+V", "select_all": "Ctrl+A",
-    "undo": "Ctrl+Z", "redo": "Ctrl+Y", "save": "Ctrl+S", "find": "Ctrl+F",
+    "undo": "Ctrl+Z", "redo": "Ctrl+Y", "save": "Ctrl+S", "add_new": "Ctrl+N", "find": "Ctrl+F",
     "export_pdf": "Ctrl+P", "export_excel": "Ctrl+E", "help": "F1", "refresh": "F5",
     "cancel": "Escape", "go_dashboard": "Ctrl+1", "go_month": "Ctrl+2",
     "go_units": "Ctrl+3", "go_debtors": "Ctrl+4", "go_settings": "Ctrl+5",
@@ -15,7 +15,8 @@ SHORTCUT_ORDER = tuple(DEFAULT_SHORTCUTS)
 SHORTCUT_LABELS = {
     "copy": "کپی", "cut": "برش", "paste": "پیست", "select_all": "انتخاب همه",
     "undo": "بازگشت به عملیات قبلی", "redo": "انجام دوباره عملیات",
-    "save": "ذخیره فرم یا تنظیمات", "find": "رفتن به جست‌وجوی جدول",
+    "save": "ذخیره فرم یا تنظیمات", "add_new": "افزودن مورد جدید در صفحه فعلی",
+    "find": "رفتن به جست‌وجوی جدول",
     "export_pdf": "خروجی PDF", "export_excel": "خروجی Excel",
     "help": "راهنمای استفاده", "refresh": "تازه‌سازی صفحه",
     "cancel": "لغو یا بستن پنجره", "go_dashboard": "رفتن به داشبورد",
