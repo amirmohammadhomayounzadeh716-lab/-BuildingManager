@@ -1,5 +1,6 @@
 """Context-aware, user-configurable keyboard shortcuts for BuildingManager."""
 import json
+import os
 import tkinter as tk
 
 SHORTCUT_DEFINITIONS = (
@@ -61,6 +62,37 @@ def normalize_shortcut(value):
 
 def event_to_shortcut(event):
     keysym = str(getattr(event, "keysym", "") or "")
+    # On Windows, use the physical virtual-key code for Latin letter/digit keys.
+    # This keeps defaults such as Ctrl+S working while the Persian input layout is active.
+    if os.name == "nt":
+        try:
+            keycode = int(getattr(event, "keycode", 0) or 0)
+            if 65 <= keycode <= 90 or 48 <= keycode <= 57:
+                keysym = chr(keycode)
+            elif keycode == 13:
+                keysym = "Return"
+            elif keycode == 27:
+                keysym = "Escape"
+            elif keycode == 46:
+                keysym = "Delete"
+            elif keycode == 45:
+                keysym = "Insert"
+            elif keycode == 36:
+                keysym = "Home"
+            elif keycode == 35:
+                keysym = "End"
+            elif keycode == 37:
+                keysym = "Left"
+            elif keycode == 38:
+                keysym = "Up"
+            elif keycode == 39:
+                keysym = "Right"
+            elif keycode == 40:
+                keysym = "Down"
+            elif 112 <= keycode <= 135:
+                keysym = "F" + str(keycode - 111)
+        except (TypeError, ValueError):
+            pass
     if not keysym or keysym in {
         "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R",
         "Meta_L", "Meta_R", "Super_L", "Super_R", "Caps_Lock",

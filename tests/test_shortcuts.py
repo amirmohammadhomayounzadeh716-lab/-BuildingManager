@@ -27,6 +27,14 @@ class ShortcutDefinitionTests(unittest.TestCase):
         self.assertTrue(ShortcutManager.is_safe_shortcut("Ctrl+Shift+N"))
         self.assertTrue(ShortcutManager.is_safe_shortcut("F6"))
 
+    def test_windows_physical_key_mapping_supports_persian_layout(self):
+        import os
+        from types import SimpleNamespace
+        from building_manager.shortcuts import event_to_shortcut
+        if os.name == "nt":
+            event = SimpleNamespace(keysym="Arabic_sheen", keycode=83, state=0x4)
+            self.assertEqual(event_to_shortcut(event), "Ctrl+S")
+
 
 if __name__ == "__main__":
     unittest.main()
