@@ -119,3 +119,65 @@ def save_api_key(api_key):
                 os.remove(temporary)
         except OSError:
             pass
+
+
+# A separate credential is used by speech-to-text and text-to-speech services.
+_VOICE_SECRET_PATH = os.path.join(
+    os.path.expanduser("~"), "BuildingManagerData", "ai_voice_credentials.dat"
+)
+
+
+def _load_protected_secret(path):
+    try:
+        with open(path, "rb") as stream:
+            stored = stream.read(1024 * 1024)
+        if not stored:
+            return ""
+        raw = _protect_windows(stored, decrypt=True) if os.name == "nt" else stored
+        return raw.decode("utf-8").strip()
+    except (OSError, UnicodeError, ValueError):
+        return ""
+
+
+def _save_protected_secret(path, value):
+    value = (value or "").strip()
+    if not value:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    raw = value.encode("utf-8")
+    stored = _protect_windows(raw) if os.name == "nt" else raw
+    fd, temporary = tempfile.mkstemp(prefix="ai_voice_credentials_", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(stored)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.chmod(temporary, 0o600)
+        except OSError:
+            pass
+        os.replace(temporary, path)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+    finally:
+        try:
+            if os.path.exists(temporary):
+                os.remove(temporary)
+        except OSError:
+            pass
+
+
+def load_voice_api_key():
+    """Load the separately protected speech-service credential."""
+    return _load_protected_secret(_VOICE_SECRET_PATH)
+
+
+def save_voice_api_key(api_key):
+    """Persist the speech-service credential separately from the chat key."""
+    _save_protected_secret(_VOICE_SECRET_PATH, api_key)

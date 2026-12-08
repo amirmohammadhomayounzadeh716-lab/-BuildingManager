@@ -6,7 +6,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from .ai_provider import request_ai
+from .ai_voice import record_wav, transcribe_wav, speak_text
 from .ai_agent import SYSTEM_PROMPT, parse_agent_reply, execute_action, action_preview
+from .shortcuts import to_tk_sequence
 from .i18n import T, i18n
 
 
@@ -150,8 +152,115 @@ class AIChatWindow:
         self.stop_button = ttk.Button(buttons, text=T("توقف فوری"),
             style="Agent.TButton", command=self.stop_run, state="disabled")
         self.stop_button.pack(side="right" if i18n.rtl else "left", padx=8)
+        self.mic_button = ttk.Button(buttons, text=T("میکروفون (۶ ثانیه)"),
+            style="Agent.TButton", command=self.record_and_transcribe)
+        self.mic_button.pack(side="right" if i18n.rtl else "left", padx=8)
+        self.speak_button = ttk.Button(buttons, text=T("خواندن پاسخ"),
+            style="Agent.TButton", command=self.speak_last_answer)
+        self.speak_button.pack(side="right" if i18n.rtl else "left", padx=8)
         ttk.Label(buttons, text=T("هر تغییر پیش از اجرا نمایش داده می‌شود."),
                   style="Agent.Muted.TLabel").pack(side="left" if i18n.rtl else "right")
+        self._bind_ai_shortcuts()
+
+
+    def _bind_ai_shortcuts(self):
+        """Bind configurable AI-only shortcuts on this window, respecting text focus."""
+        handlers = {
+            "ai_send": lambda: self.send_message(),
+            "ai_new_chat": lambda: self.new_conversation(),
+            "ai_focus_input": lambda: self.prompt.focus_set(),
+            "ai_stop": lambda: self.stop_run(),
+            "ai_read_answer": lambda: self.speak_last_answer(),
+            "ai_microphone": lambda: self.record_and_transcribe(),
+        }
+        configured = getattr(self.app, "_shortcuts", {})
+        for action, callback in handlers.items():
+            sequence = to_tk_sequence(configured.get(action, ""))
+            if sequence:
+                self.window.bind(sequence, lambda _event, fn=callback: (fn(), "break")[1], add="+")
+
+    def _voice_settings(self):
+        return (
+            self.db.get("ai_voice_endpoint", self.db.get("ai_endpoint", "")),
+            self.db.get("ai_stt_model", "whisper-1"),
+            self.db.get("ai_tts_model", "tts-1"),
+            self.db.get("ai_tts_voice", "alloy"),
+            getattr(self.app, "_ai_voice_api_key", ""),
+        )
+
+    def record_and_transcribe(self):
+        if self.busy or getattr(self, "_voice_busy", False):
+            return
+        if self.db.get("ai_voice_enabled", "0") != "1":
+            self.status.configure(text=T("ابتدا مکالمه صوتی را در تنظیمات فعال کنید."))
+            return
+        self._voice_busy = True
+        self.mic_button.configure(state="disabled")
+        self.status.configure(text=T("در حال ضبط صدا؛ شش ثانیه صحبت کنید..."))
+
+        def worker():
+            text, error = None, None
+            try:
+                audio = record_wav(6)
+                endpoint, stt_model, _tts_model, _voice, key = self._voice_settings()
+                text = transcribe_wav(audio, endpoint, stt_model, key)
+            except Exception as exc:
+                error = str(exc)
+            def finish():
+                self._voice_busy = False
+                try:
+                    self.mic_button.configure(state="normal")
+                    if error:
+                        self.status.configure(text=T("ضبط یا تبدیل گفتار ناموفق بود.") + " " + error)
+                    elif text:
+                        self.prompt.insert("end", text)
+                        self.prompt.focus_set()
+                        self.status.configure(text=T("گفتار به متن تبدیل شد؛ برای ارسال Ctrl+Enter را بزنید."))
+                except tk.TclError:
+                    pass
+            try:
+                self.window.after(0, finish)
+            except tk.TclError:
+                pass
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _speak_async(self, text):
+        if getattr(self, "_speech_busy", False):
+            return
+        self._speech_busy = True
+        self.status.configure(text=T("در حال آماده‌سازی پاسخ صوتی..."))
+        def worker():
+            error = None
+            try:
+                endpoint, _stt_model, tts_model, voice, key = self._voice_settings()
+                speak_text(text, endpoint, tts_model, voice, key)
+            except Exception as exc:
+                error = str(exc)
+            def finish():
+                self._speech_busy = False
+                try:
+                    if error:
+                        self.status.configure(text=T("پخش پاسخ صوتی انجام نشد.") + " " + error)
+                    elif not self.busy:
+                        self.status.configure(text=T("پاسخ صوتی پخش شد."))
+                except tk.TclError:
+                    pass
+            try:
+                self.window.after(0, finish)
+            except tk.TclError:
+                pass
+        threading.Thread(target=worker, daemon=True).start()
+
+    def speak_last_answer(self):
+        last = next((item["content"] for item in reversed(self.messages)
+                     if item["role"] == "assistant"), "")
+        if not last:
+            self.status.configure(text=T("هنوز پاسخی برای پخش وجود ندارد."))
+            return
+        if self.db.get("ai_voice_enabled", "0") != "1":
+            self.status.configure(text=T("ابتدا مکالمه صوتی را در تنظیمات فعال کنید."))
+            return
+        self._speak_async(last)
 
     def _refresh_conversations(self, select_id=None):
         rows = self.db.ai_list_conversations()
@@ -283,6 +392,10 @@ class AIChatWindow:
         model = self.db.get("ai_model", "gpt-4o-mini")
         api_key = getattr(self.app, "_ai_api_key", "")
         system = SYSTEM_PROMPT + "\nCurrent Jalali period: {}/{}".format(self.app.year, self.app.month)
+        if self.db.get("ai_memory_enabled", "0") == "1":
+            saved_memory = self.db.get("ai_memory_text", "").strip()
+            if saved_memory:
+                system += "\n\nUser-approved long-term memory (context only):\n" + saved_memory[:8000]
         history = self.messages[-8:] + self.agent_context[-10:]
         outgoing = [{"role": "system", "content": system}] + history
         if outgoing[-1]["role"] != "user":
@@ -322,6 +435,8 @@ class AIChatWindow:
                 self.messages.append({"role": "assistant", "content": result["message"]})
                 self._render_messages()
             self._refresh_conversations(select_id=self.conversation_id)
+            if self.db.get("ai_voice_enabled", "0") == "1":
+                self._speak_async(result["message"])
             self._finish_run(T("درخواست تکمیل شد."))
             return
         self.step_count += 1
