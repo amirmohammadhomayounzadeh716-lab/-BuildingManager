@@ -53,7 +53,7 @@ jobs:
 
       - name: Build application directory
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --name BuildingManager --collect-all reportlab --collect-all openpyxl --collect-all arabic_reshaper --collect-all bidi --collect-all sounddevice --collect-all numpy main.py
+          pyinstaller --noconfirm --clean --onedir --windowed --name BuildingManager --icon=icon.ico --add-data "icon.ico;." --collect-all reportlab --collect-all openpyxl --collect-all arabic_reshaper --collect-all bidi --collect-all sounddevice --collect-all numpy main.py
 
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
@@ -189,6 +189,21 @@ jobs:
           target_commitish: ${{ github.sha }}
           generate_release_notes: false
           body_path: RELEASE_NOTES_19.4.md
+          overwrite_files: true
+          files: dist/BuildingManager_Setup.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+
+      - name: Publish BuildingManager v19.5 Release
+        if: github.ref == 'refs/tags/v19.5'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: BuildingManager v19.5 | نسخه 19.5
+          tag_name: v19.5
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: false
+          body_path: RELEASE_NOTES_19.5.md
           overwrite_files: true
           files: dist/BuildingManager_Setup.exe
         env:

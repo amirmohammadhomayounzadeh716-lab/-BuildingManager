@@ -16,11 +16,13 @@ class ShortcutConfigTests(unittest.TestCase):
         self.assertEqual(normalize_shortcut("shift+control+p"), "Ctrl+Shift+P")
         self.assertEqual(normalize_shortcut("Ctrl+Esc"), "Ctrl+Escape")
         self.assertEqual(normalize_shortcut("return"), "Enter")
+        self.assertEqual(normalize_shortcut("Ctrl+Alt+BackSpace"), "Ctrl+Alt+Backspace")
 
     def test_tk_sequence_conversion(self):
         self.assertEqual(to_tk_sequence("Ctrl+Shift+P"), "<Control-Shift-p>")
         self.assertEqual(to_tk_sequence("F2"), "<F2>")
         self.assertEqual(to_tk_sequence("Escape"), "<Escape>")
+        self.assertEqual(to_tk_sequence("Ctrl+Alt+Backspace"), "<Control-Alt-BackSpace>")
 
     def test_event_conversion(self):
         self.assertEqual(event_to_shortcut(SimpleNamespace(keysym="p", state=0x0005)), "Ctrl+Shift+P")
