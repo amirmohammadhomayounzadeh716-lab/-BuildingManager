@@ -28,6 +28,33 @@ class SettingsLayoutRegressionTests(unittest.TestCase):
             source,
         )
 
+    def test_all_settings_tabs_have_scrollable_content(self):
+        source_path = (
+            Path(__file__).resolve().parents[1]
+            / "building_manager"
+            / "app.py"
+        )
+        source = source_path.read_text(encoding="utf-8")
+        self.assertIn("def make_scrollable_tab(tab):", source)
+        self.assertIn("index: make_scrollable_tab(tabs[index])", source)
+        self.assertIn("for index in (0, 1, 4)", source)
+        self.assertIn("group(tab_content[0],", source)
+        self.assertIn("group(tab_content[1],", source)
+        self.assertIn("group(tab_content[4],", source)
+        self.assertIn("logical_canvas.configure(yscrollcommand=_autohide_scrollbar(logical_scroll))", source)
+        self.assertIn("export_canvas.configure(yscrollcommand=_autohide_scrollbar(export_scroll))", source)
+        self.assertIn("shortcut_canvas.configure(yscrollcommand=_autohide_scrollbar(shortcut_scroll))", source)
+
+    def test_settings_save_button_is_pinned_to_visible_footer(self):
+        source_path = (
+            Path(__file__).resolve().parents[1]
+            / "building_manager"
+            / "app.py"
+        )
+        source = source_path.read_text(encoding="utf-8")
+        self.assertIn('save_bar.pack(side="bottom", fill="x"', source)
+        self.assertIn(').pack(fill="x", ipady=2)', source)
+
 
 if __name__ == "__main__":
     unittest.main()
