@@ -179,3 +179,17 @@ jobs:
           files: dist/BuildingManager_Setup.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish BuildingManager v19.4 Release
+        if: github.ref == 'refs/tags/v19.4'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: BuildingManager v19.4 | نسخه 19.4
+          tag_name: v19.4
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: false
+          body_path: RELEASE_NOTES_19.4.md
+          overwrite_files: true
+          files: dist/BuildingManager_Setup.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

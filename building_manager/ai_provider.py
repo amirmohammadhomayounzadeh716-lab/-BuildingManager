@@ -169,7 +169,11 @@ def _gemini(endpoint, model, key, messages, timeout):
 def request_ai(prompt, provider="api", endpoint="", model="", api_key="", timeout=90, messages=None):
     """Send a bounded conversation through the selected provider-specific adapter."""
     provider = str(provider or "api").strip().lower()
-    aliases = {"api": "openai_compatible", "local": "openai_compatible", "openai": "openai_compatible"}
+    aliases = {
+        "api": "openai_compatible", "local": "openai_compatible",
+        "openai": "openai_compatible", "openrouter": "openai_compatible",
+        "deepseek": "openai_compatible", "groq": "openai_compatible",
+    }
     adapter = aliases.get(provider, provider)
     if adapter not in ("openai_compatible", "anthropic", "gemini"):
         raise ValueError("ارائه‌دهنده هوش مصنوعی پشتیبانی نمی‌شود.")

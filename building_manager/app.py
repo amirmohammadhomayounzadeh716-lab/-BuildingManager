@@ -1833,7 +1833,7 @@ class App(tk.Tk, ReportsMixin):
             state="readonly", width=35))
         row(ai_box, 1, "ارائه‌دهنده مدل", ttk.Combobox(
             ai_box, textvariable=ai_provider_var,
-            values=["api", "local", "anthropic", "gemini", "openai_compatible"],
+            values=["api", "local", "openai", "anthropic", "gemini", "openai_compatible", "openrouter", "deepseek", "groq"],
             state="readonly", width=35))
         row(ai_box, 2, "آدرس سرویس (Endpoint)", ttk.Entry(
             ai_box, textvariable=ai_endpoint_var, width=48))
@@ -2125,7 +2125,7 @@ class App(tk.Tk, ReportsMixin):
                 "inactive_unit_charge_policy": next(
                     (k for k, label in inactive_policy_opts if label == inactive_policy_var.get()), "next_month"),
                 "ai_enabled": "1" if ai_enabled_var.get() == "1" else "0",
-                "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local", "anthropic", "gemini", "openai_compatible") else "api",
+                "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local", "openai", "anthropic", "gemini", "openai_compatible", "openrouter", "deepseek", "groq") else "api",
                 "ai_endpoint": ai_endpoint_var.get().strip(),
                 "ai_model": ai_model_var.get().strip(),
                 "ai_voice_enabled": "1" if ai_voice_enabled_var.get() == "1" else "0",
