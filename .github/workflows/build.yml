@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - feature/keyboard-shortcuts
       - refactor/modular-v18.7
       - fix/v18.8
       - v18.8
