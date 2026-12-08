@@ -10,7 +10,7 @@ class SettingsLayoutRegressionTests(unittest.TestCase):
             / "app.py"
         )
         source = source_path.read_text(encoding="utf-8")
-        parent = 'memory_box = group(tabs[4], "حافظه بلندمدت قابل مدیریت")'
+        parent = 'memory_box = group(tab_content[4], "حافظه بلندمدت قابل مدیریت")'
         child = 'ai_memory_text = tk.Text(memory_box, height=5, wrap="word")'
         self.assertIn(parent, source)
         self.assertIn(child, source)
