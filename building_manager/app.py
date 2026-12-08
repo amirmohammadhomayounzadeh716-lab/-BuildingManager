@@ -1,7 +1,7 @@
 from .reports import *
 from pathlib import Path
 import sys
-from .ai_secrets import load_api_key, save_api_key, load_voice_api_key, save_voice_api_key
+from .ai_secrets import load_api_key, save_api_key
 import threading
 from .ai_provider import request_ai
 from .ai_chat import AIChatWindow
@@ -24,7 +24,6 @@ class App(tk.Tk, ReportsMixin):
             pass
         # Load the optional API credential from per-user protected storage.
         self._ai_api_key = load_api_key()
-        self._ai_voice_api_key = load_voice_api_key()
         self.db = Database()
         self._shortcuts = load_shortcuts(self.db.get("keyboard_shortcuts", ""))
         self._install_clipboard_shortcuts()
@@ -1863,12 +1862,6 @@ class App(tk.Tk, ReportsMixin):
         ai_endpoint_var = tk.StringVar(value=db.get("ai_endpoint", "https://api.openai.com/v1"))
         ai_model_var = tk.StringVar(value=db.get("ai_model", "gpt-4o-mini"))
         ai_key_var = tk.StringVar(value=getattr(self, "_ai_api_key", ""))
-        ai_voice_enabled_var = tk.StringVar(value=db.get("ai_voice_enabled", "0"))
-        ai_voice_endpoint_var = tk.StringVar(value=db.get("ai_voice_endpoint", "https://api.openai.com/v1"))
-        ai_voice_key_var = tk.StringVar(value=getattr(self, "_ai_voice_api_key", ""))
-        ai_stt_model_var = tk.StringVar(value=db.get("ai_stt_model", "whisper-1"))
-        ai_tts_model_var = tk.StringVar(value=db.get("ai_tts_model", "tts-1"))
-        ai_tts_voice_var = tk.StringVar(value=db.get("ai_tts_voice", "alloy"))
         ai_memory_enabled_var = tk.StringVar(value=db.get("ai_memory_enabled", "0"))
         ai_box = group(tab_content[4], "اتصال اختیاری به سرویس هوش مصنوعی")
         row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(
@@ -1884,19 +1877,8 @@ class App(tk.Tk, ReportsMixin):
             ai_box, textvariable=ai_model_var, width=38))
         row(ai_box, 4, "کلید API", ttk.Entry(
             ai_box, textvariable=ai_key_var, width=38, show="*"))
-        row(ai_box, 5, "فعال بودن مکالمه صوتی (1=فعال)", ttk.Combobox(
-            ai_box, textvariable=ai_voice_enabled_var, values=["0", "1"],
-            state="readonly", width=35))
-        row(ai_box, 6, "آدرس سرویس صوتی (OpenAI-compatible)", ttk.Entry(
-            ai_box, textvariable=ai_voice_endpoint_var, width=48))
-        row(ai_box, 10, "کلید API صوتی", ttk.Entry(
-            ai_box, textvariable=ai_voice_key_var, width=38, show="*"))
-        row(ai_box, 7, "مدل تبدیل گفتار به متن", ttk.Entry(
-            ai_box, textvariable=ai_stt_model_var, width=38))
-        row(ai_box, 8, "مدل تولید پاسخ صوتی", ttk.Entry(
-            ai_box, textvariable=ai_tts_model_var, width=38))
-        row(ai_box, 9, "صدای خروجی (Voice)", ttk.Entry(
-            ai_box, textvariable=ai_tts_voice_var, width=38))
+        ttk.Label(ai_box, text=T("ارسال پیام: Enter | رفتن به خط بعد: Shift + Enter"),
+                   style="Muted.TLabel").grid(row=5, column=0, columnspan=2, sticky=text_anchor(), padx=12, pady=6)
         memory_box = group(tab_content[4], "حافظه بلندمدت قابل مدیریت")
         ai_memory_text = tk.Text(memory_box, height=5, wrap="word")
         ai_memory_text.insert("1.0", db.get("ai_memory_text", ""))
@@ -1915,7 +1897,6 @@ class App(tk.Tk, ReportsMixin):
             T("کلید API خارج از پایگاه داده و به‌صورت محافظت‌شده برای همین کاربر ذخیره می‌شود."),
             T("هنگام استفاده از عامل اجرایی، متن درخواست و اطلاعاتی از پایگاه داده که برای انجام عملیات لازم است، به سرویس هوش مصنوعی انتخاب‌شده ارسال می‌شود؛ از ارسال اطلاعات حساس خودداری کنید و پیش از هر تغییر آن را بررسی کنید."),
             T("تاریخچه گفت‌وگوها و داده‌های اصلی برنامه به‌صورت محلی در SQLite ذخیره می‌شوند."),
-            T("برای مکالمه صوتی، میکروفون و خروجی صدا به بسته‌های اختیاری numpy و sounddevice نیاز دارند؛ تبدیل گفتار و تولید صدا از سرویس صوتی جداگانه استفاده می‌کنند."),
             T("حافظه بلندمدت اختیاری است؛ فقط متن واردشده در کادر حافظه ذخیره و در صورت فعال بودن برای مدل ارسال می‌شود. کلیدهای API در حافظه ذخیره نمی‌شوند."),
         ))
         ttk.Label(
@@ -2157,14 +2138,11 @@ class App(tk.Tk, ReportsMixin):
             values.update({key: var.get() for key, var in export_sort_vars.items()})
             # Keep the API key out of SQLite; persist it in per-user protected storage.
             new_ai_api_key = ai_key_var.get().strip()
-            new_ai_voice_api_key = ai_voice_key_var.get().strip()
             try:
                 save_api_key(new_ai_api_key)
-                save_voice_api_key(new_ai_voice_api_key)
             except Exception as exc:
                 return self.error("ذخیره کلیدهای API انجام نشد: {}", exc)
             self._ai_api_key = new_ai_api_key
-            self._ai_voice_api_key = new_ai_voice_api_key
             values.update({
                 "initial_export_balance": initial1, "initial_saman_balance": initial2,
                 "font_size": next((k for k, l in fonts if l == font_var.get()), "normal"),
@@ -2177,11 +2155,6 @@ class App(tk.Tk, ReportsMixin):
                 "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local", "openai", "anthropic", "gemini", "openai_compatible", "openrouter", "deepseek", "groq") else "api",
                 "ai_endpoint": ai_endpoint_var.get().strip(),
                 "ai_model": ai_model_var.get().strip(),
-                "ai_voice_enabled": "1" if ai_voice_enabled_var.get() == "1" else "0",
-                "ai_voice_endpoint": ai_voice_endpoint_var.get().strip(),
-                "ai_stt_model": ai_stt_model_var.get().strip() or "whisper-1",
-                "ai_tts_model": ai_tts_model_var.get().strip() or "tts-1",
-                "ai_tts_voice": ai_tts_voice_var.get().strip() or "alloy",
                 "ai_memory_enabled": "1" if ai_memory_enabled_var.get() == "1" else "0",
                 "ai_memory_text": ai_memory_text.get("1.0", "end-1c").strip()[:8000],
                 "ai_api_key": "",
@@ -2200,10 +2173,11 @@ class App(tk.Tk, ReportsMixin):
 
         self._settings_save_callback = save
         # دکمه در نوار ثابت پایین صفحه قرار می‌گیرد و با محتوای زبانه‌ها اسکرول نمی‌شود.
+        save_bar.columnconfigure(0, weight=1)
         ttk.Button(
             save_bar, text=T("ذخیره کلیه تغییرات تنظیمات"),
             style="Accent.TButton", command=save,
-        ).pack(fill="x", ipady=2)
+        ).grid(row=0, column=0, sticky="ew")
 
     # ------------------------------------------------------------------
     #  پشتیبان‌گیری و خروج
