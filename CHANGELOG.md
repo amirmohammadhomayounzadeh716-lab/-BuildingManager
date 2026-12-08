@@ -58,3 +58,13 @@
 - آماده‌سازی ساخت نسخه پوشه‌ای با PyInstaller و نصب‌کننده ویندوز با Inno Setup.
 - حفظ مسیر داده‌های کاربر در `%USERPROFILE%\\BuildingManagerData` برای جلوگیری از حذف اطلاعات هنگام ارتقا یا حذف برنامه.
 - هماهنگ‌سازی شماره نسخه بسته و نصب‌کننده روی 18.7.
+
+
+## v20 — Keyboard shortcuts
+
+- Added a centralized, context-aware keyboard shortcut manager.
+- Added one customizable shortcut per action, conflict detection, disabling, and reset-to-default controls in Settings.
+- Added navigation, page refresh/search, record add/edit/delete/open, monthly PDF/Excel, and month navigation shortcuts.
+- Made clipboard shortcuts configurable and context-sensitive; unsupported controls no longer swallow key events.
+- Added selected-row copy support for data tables.
+- Added tests for shortcut defaults and normalization.
