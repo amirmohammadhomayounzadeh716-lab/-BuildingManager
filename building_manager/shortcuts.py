@@ -11,7 +11,7 @@ DEFAULT_SHORTCUTS = {
     "add_unit": "Ctrl+Shift+N", "add_payment": "Ctrl+Shift+P",
     "add_expense": "Ctrl+Shift+C", "add_income": "Ctrl+Shift+I",
     "ai_send": "Ctrl+Return", "ai_new_chat": "Ctrl+Alt+N",
-    "ai_focus_input": "Ctrl+Alt+L", "ai_stop": "Ctrl+Alt+.",
+    "ai_focus_input": "Ctrl+Alt+L", "ai_stop": "Ctrl+Alt+Backspace",
     "ai_read_answer": "Ctrl+Alt+R", "ai_microphone": "Ctrl+Alt+M",
 }
 SHORTCUT_ORDER = tuple(DEFAULT_SHORTCUTS)
