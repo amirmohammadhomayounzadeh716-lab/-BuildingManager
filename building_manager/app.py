@@ -1,5 +1,5 @@
 from .reports import *
-from .ai_secrets import load_api_key, save_api_key
+from .ai_secrets import load_api_key, save_api_key, load_voice_api_key, save_voice_api_key
 import threading
 from .ai_provider import request_ai
 from .ai_chat import AIChatWindow
@@ -14,6 +14,7 @@ class App(tk.Tk, ReportsMixin):
         super().__init__()
         # Load the optional API credential from per-user protected storage.
         self._ai_api_key = load_api_key()
+        self._ai_voice_api_key = load_voice_api_key()
         self.db = Database()
         self._shortcuts = load_shortcuts(self.db.get("keyboard_shortcuts", ""))
         self._install_clipboard_shortcuts()
@@ -1818,7 +1819,8 @@ class App(tk.Tk, ReportsMixin):
         ai_model_var = tk.StringVar(value=db.get("ai_model", "gpt-4o-mini"))
         ai_key_var = tk.StringVar(value=getattr(self, "_ai_api_key", ""))
         ai_voice_enabled_var = tk.StringVar(value=db.get("ai_voice_enabled", "0"))
-        ai_voice_endpoint_var = tk.StringVar(value=db.get("ai_voice_endpoint", ai_endpoint_var.get()))
+        ai_voice_endpoint_var = tk.StringVar(value=db.get("ai_voice_endpoint", "https://api.openai.com/v1"))
+        ai_voice_key_var = tk.StringVar(value=getattr(self, "_ai_voice_api_key", ""))
         ai_stt_model_var = tk.StringVar(value=db.get("ai_stt_model", "whisper-1"))
         ai_tts_model_var = tk.StringVar(value=db.get("ai_tts_model", "tts-1"))
         ai_tts_voice_var = tk.StringVar(value=db.get("ai_tts_voice", "alloy"))
@@ -1844,6 +1846,8 @@ class App(tk.Tk, ReportsMixin):
             state="readonly", width=35))
         row(ai_box, 6, "آدرس سرویس صوتی (OpenAI-compatible)", ttk.Entry(
             ai_box, textvariable=ai_voice_endpoint_var, width=48))
+        row(ai_box, 10, "کلید API صوتی", ttk.Entry(
+            ai_box, textvariable=ai_voice_key_var, width=38, show="*"))
         row(ai_box, 7, "مدل تبدیل گفتار به متن", ttk.Entry(
             ai_box, textvariable=ai_stt_model_var, width=38))
         row(ai_box, 8, "مدل تولید پاسخ صوتی", ttk.Entry(
@@ -2104,11 +2108,14 @@ class App(tk.Tk, ReportsMixin):
             values.update({key: var.get() for key, var in export_sort_vars.items()})
             # Keep the API key out of SQLite; persist it in per-user protected storage.
             new_ai_api_key = ai_key_var.get().strip()
+            new_ai_voice_api_key = ai_voice_key_var.get().strip()
             try:
                 save_api_key(new_ai_api_key)
+                save_voice_api_key(new_ai_voice_api_key)
             except Exception as exc:
-                return self.error("ذخیره کلید API انجام نشد: {}", exc)
+                return self.error("ذخیره کلیدهای API انجام نشد: {}", exc)
             self._ai_api_key = new_ai_api_key
+            self._ai_voice_api_key = new_ai_voice_api_key
             values.update({
                 "initial_export_balance": initial1, "initial_saman_balance": initial2,
                 "font_size": next((k for k, l in fonts if l == font_var.get()), "normal"),

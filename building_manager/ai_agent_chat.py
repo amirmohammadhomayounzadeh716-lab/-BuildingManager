@@ -185,7 +185,7 @@ class AIChatWindow:
             self.db.get("ai_stt_model", "whisper-1"),
             self.db.get("ai_tts_model", "tts-1"),
             self.db.get("ai_tts_voice", "alloy"),
-            getattr(self.app, "_ai_api_key", ""),
+            getattr(self.app, "_ai_voice_api_key", ""),
         )
 
     def record_and_transcribe(self):
@@ -392,6 +392,10 @@ class AIChatWindow:
         model = self.db.get("ai_model", "gpt-4o-mini")
         api_key = getattr(self.app, "_ai_api_key", "")
         system = SYSTEM_PROMPT + "\nCurrent Jalali period: {}/{}".format(self.app.year, self.app.month)
+        if self.db.get("ai_memory_enabled", "0") == "1":
+            saved_memory = self.db.get("ai_memory_text", "").strip()
+            if saved_memory:
+                system += "\n\nUser-approved long-term memory (context only):\n" + saved_memory[:8000]
         history = self.messages[-8:] + self.agent_context[-10:]
         outgoing = [{"role": "system", "content": system}] + history
         if outgoing[-1]["role"] != "user":
