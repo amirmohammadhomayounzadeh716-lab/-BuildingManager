@@ -315,69 +315,151 @@ def default_date_for(year, month):
 # ----------------------------------------------------------------------
 PDF_FONT = "PersianFont"
 PDF_BOLD_FONT = "PersianFont-Bold"
-# مسیرهای مشترک فونت فارسی؛ ترتیب جست‌وجو در رابط و PDF یکسان نگه داشته می‌شود.
 
-def register_pdf_font():
-    # ثبت فونت جداگانه برای زبان فارسی مانع باقی‌ماندن فونت زبان قبلی در گزارش بعدی می‌شود.
+
+def _font_family_key(value):
+    """Normalize a Tk font family name for matching installed font files."""
+    return re.sub(r"[^a-z0-9]", "", str(value or "").casefold())
+
+
+def _installed_font_file(family, bold=False):
+    """Resolve the actual TTF file for the exact family selected by the Tk UI."""
+    family_key = _font_family_key(family)
+    if not family_key:
+        return None
+
+    directories = [
+        os.path.join(BASE_DIR, "fonts"),
+        os.path.join(os.environ.get("WINDIR", r"C:\\Windows"), "Fonts"),
+        "/Library/Fonts",
+        "/System/Library/Fonts",
+        "/System/Library/Fonts/Supplemental",
+        "/usr/share/fonts/truetype/dejavu",
+        "/usr/share/fonts/truetype/msttcorefonts",
+        os.path.expanduser("~/.local/share/fonts"),
+        os.path.expanduser("~/.fonts"),
+    ]
+
+    # Use the operating system's font-family registration where available.
+    if sys.platform.startswith("win"):
+        try:
+            import winreg
+            registry_paths = (
+                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"),
+                (winreg.HKEY_CURRENT_USER, r"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"),
+            )
+            for root, key_path in registry_paths:
+                try:
+                    with winreg.OpenKey(root, key_path) as key:
+                        index = 0
+                        while True:
+                            try:
+                                display_name, filename, _kind = winreg.EnumValue(key, index)
+                                index += 1
+                            except OSError:
+                                break
+                            label = re.sub(r"\\s*\\([^)]*\\)\\s*$", "", str(display_name)).strip()
+                            label_key = _font_family_key(label)
+                            label_is_bold = bool(re.search(r"(?i)(bold|black|semibold|demi)", label))
+                            base_label_key = _font_family_key(re.sub(
+                                r"(?i)(bold|black|semibold|demi)", "", label
+                            ))
+                            if base_label_key == family_key and label_is_bold == bool(bold):
+                                candidate = str(filename)
+                                if not os.path.isabs(candidate):
+                                    candidate = os.path.join(directories[1], candidate)
+                                if os.path.isfile(candidate):
+                                    return candidate
+                except OSError:
+                    continue
+        except ImportError:
+            pass
+
+    aliases = {
+        "vazirmatn": ("Vazirmatn-Bold.ttf", "Vazirmatn-Medium.ttf") if bold else ("Vazirmatn.ttf", "Vazirmatn-Regular.ttf"),
+        "tahoma": ("tahomabd.ttf",) if bold else ("tahoma.ttf",),
+        "segoeui": ("segoeuib.ttf",) if bold else ("segoeui.ttf",),
+        "arial": ("arialbd.ttf",) if bold else ("arial.ttf",),
+        "dejavusans": ("DejaVuSans-Bold.ttf",) if bold else ("DejaVuSans.ttf",),
+    }
+    filenames = list(aliases.get(family_key, ()))
+    family_stem = re.sub(r"[^A-Za-z0-9]", "", str(family))
+    if bold:
+        filenames.extend((
+            family_stem + "-Bold.ttf", family_stem + "Bold.ttf",
+            family_stem + "bd.ttf", family_stem + "-SemiBold.ttf",
+        ))
+    else:
+        filenames.extend((
+            family_stem + ".ttf", family_stem + "-Regular.ttf",
+            family_stem + " Regular.ttf",
+        ))
+
+    for directory in directories:
+        for filename in filenames:
+            candidate = os.path.join(directory, filename)
+            if os.path.isfile(candidate):
+                return candidate
+
+        # Also handle font files whose filename uses spaces or different punctuation.
+        try:
+            for filename in os.listdir(directory):
+                stem, extension = os.path.splitext(filename)
+                if extension.casefold() != ".ttf":
+                    continue
+                stem_key = _font_family_key(stem)
+                is_bold_file = bool(re.search(r"(?i)(bold|black|semibold|demi|bd)$", stem))
+                base_stem_key = _font_family_key(re.sub(
+                    r"(?i)(bold|black|semibold|demi|bd)$", "", stem
+                ))
+                if base_stem_key == family_key and is_bold_file == bool(bold):
+                    candidate = os.path.join(directory, filename)
+                    if os.path.isfile(candidate):
+                        return candidate
+        except OSError:
+            continue
+    return None
+
+
+def register_pdf_font(ui_font_family=None):
+    """Embed the exact font family selected by App.font_family in every PDF."""
     global PDF_FONT, PDF_BOLD_FONT
     try:
         if not _load_reportlab():
             return False
+        family = str(ui_font_family or "Tahoma").strip()
+        family_key = _font_family_key(family)
+        if not family_key:
+            return False
+
         lang_tag = "fa" if i18n.lang == "fa" else "default"
-        PDF_FONT = f"PersianFont-{lang_tag}"
-        PDF_BOLD_FONT = f"PersianFont-Bold-{lang_tag}"
-        if i18n.lang == "fa":
-            candidates = [
-                os.path.join(BASE_DIR, "fonts", "Vazirmatn.ttf"),
-                os.path.join(BASE_DIR, "fonts", "Vazirmatn-Regular.ttf"),
-                os.path.join(BASE_DIR, "fonts", "tahoma.ttf"),
-                os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "tahoma.ttf"),
-                "/Library/Fonts/Tahoma.ttf",
-                "/System/Library/Fonts/Supplemental/Tahoma.ttf",
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            ]
-        else:
-            candidates = [
-                os.path.join(BASE_DIR, "fonts", "Vazirmatn.ttf"),
-                os.path.join(BASE_DIR, "fonts", "Vazirmatn-Regular.ttf"),
-                os.path.join(BASE_DIR, "fonts", "tahoma.ttf"),
-                os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "tahoma.ttf"),
-                "/Library/Fonts/Tahoma.ttf",
-                "/System/Library/Fonts/Supplemental/Tahoma.ttf",
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            ]
-        selected_path = None
-        if PDF_FONT not in pdfmetrics.getRegisteredFontNames():
-            for path in candidates:
-                if os.path.isfile(path):
-                    try:
-                        pdfmetrics.registerFont(TTFont(PDF_FONT, path))
-                        selected_path = path
-                        break
-                    except Exception:
-                        continue
-            if selected_path is None:
+        font_token = re.sub(r"[^A-Za-z0-9]+", "", family) or "UI"
+        PDF_FONT = f"BMUI-{font_token}-{lang_tag}"
+        PDF_BOLD_FONT = f"{PDF_FONT}-Bold"
+        registered = set(pdfmetrics.getRegisteredFontNames())
+
+        if PDF_FONT not in registered:
+            regular_path = _installed_font_file(family, bold=False)
+            if not regular_path:
+                AppLogger.warning(f"PDF font file not found for UI font family: {family}")
                 return False
-        # FIX(6): removed the unused path lookup when the regular font was already registered.
-        if PDF_BOLD_FONT not in pdfmetrics.getRegisteredFontNames():
-            bold_candidates = [
-                os.path.join(BASE_DIR, "fonts", "Vazirmatn-Bold.ttf"),
-                os.path.join(BASE_DIR, "fonts", "tahomabd.ttf"),
-                os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "tahomabd.ttf"),
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-                os.path.join(BASE_DIR, "fonts", "Vazirmatn-Medium.ttf"),
-            ]
-            for path in bold_candidates:
-                if os.path.isfile(path):
-                    try:
-                        pdfmetrics.registerFont(TTFont(PDF_BOLD_FONT, path))
-                        break
-                    except Exception:
-                        continue
+            pdfmetrics.registerFont(TTFont(PDF_FONT, regular_path))
+
+        registered = set(pdfmetrics.getRegisteredFontNames())
+        if PDF_BOLD_FONT not in registered:
+            bold_path = _installed_font_file(family, bold=True)
+            if bold_path:
+                try:
+                    pdfmetrics.registerFont(TTFont(PDF_BOLD_FONT, bold_path))
+                except Exception as exc:
+                    AppLogger.warning(f"Could not register bold UI font {family}: {exc}")
+
         bold_face = PDF_BOLD_FONT if PDF_BOLD_FONT in pdfmetrics.getRegisteredFontNames() else PDF_FONT
-        pdfmetrics.registerFontFamily(PDF_FONT, normal=PDF_FONT, bold=bold_face,
-                                      italic=PDF_FONT, boldItalic=bold_face)
-        return True
+        pdfmetrics.registerFontFamily(
+            PDF_FONT, normal=PDF_FONT, bold=bold_face,
+            italic=PDF_FONT, boldItalic=bold_face,
+        )
+        return PDF_FONT
     except Exception as exc:
         AppLogger.exception(f"PDF font registration failed: {exc}")
         return False
