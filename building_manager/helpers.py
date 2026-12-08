@@ -330,7 +330,7 @@ def _installed_font_file(family, bold=False):
 
     directories = [
         os.path.join(BASE_DIR, "fonts"),
-        os.path.join(os.environ.get("WINDIR", r"C:\\Windows"), "Fonts"),
+        os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
         "/Library/Fonts",
         "/System/Library/Fonts",
         "/System/Library/Fonts/Supplemental",
@@ -345,8 +345,8 @@ def _installed_font_file(family, bold=False):
         try:
             import winreg
             registry_paths = (
-                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"),
-                (winreg.HKEY_CURRENT_USER, r"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"),
+                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"),
+                (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"),
             )
             for root, key_path in registry_paths:
                 try:
@@ -358,7 +358,7 @@ def _installed_font_file(family, bold=False):
                                 index += 1
                             except OSError:
                                 break
-                            label = re.sub(r"\\s*\\([^)]*\\)\\s*$", "", str(display_name)).strip()
+                            label = re.sub(r"\s*\([^)]*\)\s*$", "", str(display_name)).strip()
                             label_key = _font_family_key(label)
                             label_is_bold = bool(re.search(r"(?i)(bold|black|semibold|demi)", label))
                             base_label_key = _font_family_key(re.sub(
