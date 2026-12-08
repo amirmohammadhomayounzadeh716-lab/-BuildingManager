@@ -37,9 +37,9 @@ class AIAgentProtocolTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_agent_reply('{"type":"action","action":"run_sql","arguments":{}}')
 
-    def test_rejects_non_json(self):
-        with self.assertRaises(ValueError):
-            parse_agent_reply("do whatever you want")
+    def test_accepts_natural_language_final_answer(self):
+        result = parse_agent_reply("سلام، چطور می‌توانم کمک کنم؟")
+        self.assertEqual(result, {"type": "final", "message": "سلام، چطور می‌توانم کمک کنم؟"})
 
     def test_allowlist_is_not_empty(self):
         self.assertIn("create_unit", ALLOWED_ACTIONS)
