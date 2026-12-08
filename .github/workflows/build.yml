@@ -15,6 +15,7 @@ on:
       - release/19
       - release/19.1
       - release/19.2
+      - v20-keyboard-shortcuts
     tags:
       - "v*"
 
@@ -64,6 +65,8 @@ jobs:
         run: |
           if ($env:GITHUB_REF_NAME -match '^v(\d+\.\d+(?:\.\d+)?)$') {
             $env:APP_VERSION = $Matches[1]
+          } elseif ($env:GITHUB_HEAD_REF -eq 'v20-keyboard-shortcuts' -or $env:GITHUB_REF_NAME -eq 'v20-keyboard-shortcuts') {
+            $env:APP_VERSION = '20'
           } elseif ($env:GITHUB_REF -eq 'refs/heads/main' -and $env:RELEASE_COMMIT_MESSAGE -like 'Release BuildingManager 19.2*') {
             $env:APP_VERSION = '19.2'
           } elseif ($env:GITHUB_REF -eq 'refs/heads/release/19.2') {
