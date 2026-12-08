@@ -432,7 +432,7 @@ def register_pdf_font(ui_font_family=None):
         if not family_key:
             return False
 
-        lang_tag = "fa" if i18n.lang == "fa" else "default"
+        lang_tag = "ui"
         font_token = re.sub(r"[^A-Za-z0-9]+", "", family) or "UI"
         PDF_FONT = f"BMUI-{font_token}-{lang_tag}"
         PDF_BOLD_FONT = f"{PDF_FONT}-Bold"
