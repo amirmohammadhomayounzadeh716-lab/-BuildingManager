@@ -4,8 +4,10 @@ import json
 from .i18n import KIND_CHARGE, KIND_CONTRIB, ST_OWNER, ST_TENANT, LEGACY_ST_VACANT
 
 SYSTEM_PROMPT = """You are the BuildingManager action agent.
-Return one JSON object only. For action: {"type":"action","action":"name","arguments":{},"message":"Persian progress"}
-For final: {"type":"final","message":"Persian answer"}
+For normal conversation, answer naturally in Persian plain text; do not force JSON.
+When a BuildingManager operation is required, return one JSON object:
+For action: {"type":"action","action":"name","arguments":{},"message":"Persian progress"}
+For final after an action sequence: {"type":"final","message":"Persian answer"}
 Actions:
 - list_units {}
 - list_payments {"year":1405,"month":2}
@@ -73,7 +75,10 @@ def parse_agent_reply(raw):
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
-        raise ValueError("پاسخ مدل قالب JSON معتبر ندارد.") from None
+        # Natural-language answers are valid for ordinary conversation.
+        if text:
+            return {"type": "final", "message": text}
+        raise ValueError("پاسخ مدل خالی است.") from None
     if not isinstance(data, dict):
         raise ValueError("ساختار پاسخ عامل معتبر نیست.")
     if data.get("type") == "final":

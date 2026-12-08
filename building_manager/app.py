@@ -1817,12 +1817,21 @@ class App(tk.Tk, ReportsMixin):
         ai_endpoint_var = tk.StringVar(value=db.get("ai_endpoint", "https://api.openai.com/v1"))
         ai_model_var = tk.StringVar(value=db.get("ai_model", "gpt-4o-mini"))
         ai_key_var = tk.StringVar(value=getattr(self, "_ai_api_key", ""))
+        ai_voice_enabled_var = tk.StringVar(value=db.get("ai_voice_enabled", "0"))
+        ai_voice_endpoint_var = tk.StringVar(value=db.get("ai_voice_endpoint", ai_endpoint_var.get()))
+        ai_stt_model_var = tk.StringVar(value=db.get("ai_stt_model", "whisper-1"))
+        ai_tts_model_var = tk.StringVar(value=db.get("ai_tts_model", "tts-1"))
+        ai_tts_voice_var = tk.StringVar(value=db.get("ai_tts_voice", "alloy"))
+        ai_memory_enabled_var = tk.StringVar(value=db.get("ai_memory_enabled", "0"))
+        ai_memory_text = tk.Text(tabs[4], height=5, wrap="word")
+        ai_memory_text.insert("1.0", db.get("ai_memory_text", ""))
         ai_box = group(tabs[4], "اتصال اختیاری به سرویس هوش مصنوعی")
         row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(
             ai_box, textvariable=ai_enabled_var, values=["0", "1"],
             state="readonly", width=35))
-        row(ai_box, 1, "نوع سرویس (api یا local)", ttk.Combobox(
-            ai_box, textvariable=ai_provider_var, values=["api", "local"],
+        row(ai_box, 1, "ارائه‌دهنده مدل", ttk.Combobox(
+            ai_box, textvariable=ai_provider_var,
+            values=["api", "local", "anthropic", "gemini", "openai_compatible"],
             state="readonly", width=35))
         row(ai_box, 2, "آدرس سرویس (Endpoint)", ttk.Entry(
             ai_box, textvariable=ai_endpoint_var, width=48))
@@ -1830,11 +1839,31 @@ class App(tk.Tk, ReportsMixin):
             ai_box, textvariable=ai_model_var, width=38))
         row(ai_box, 4, "کلید API", ttk.Entry(
             ai_box, textvariable=ai_key_var, width=38, show="*"))
+        row(ai_box, 5, "فعال بودن مکالمه صوتی (1=فعال)", ttk.Combobox(
+            ai_box, textvariable=ai_voice_enabled_var, values=["0", "1"],
+            state="readonly", width=35))
+        row(ai_box, 6, "آدرس سرویس صوتی (OpenAI-compatible)", ttk.Entry(
+            ai_box, textvariable=ai_voice_endpoint_var, width=48))
+        row(ai_box, 7, "مدل تبدیل گفتار به متن", ttk.Entry(
+            ai_box, textvariable=ai_stt_model_var, width=38))
+        row(ai_box, 8, "مدل تولید پاسخ صوتی", ttk.Entry(
+            ai_box, textvariable=ai_tts_model_var, width=38))
+        row(ai_box, 9, "صدای خروجی (Voice)", ttk.Entry(
+            ai_box, textvariable=ai_tts_voice_var, width=38))
+        memory_box = group(tabs[4], "حافظه بلندمدت قابل مدیریت")
+        row(memory_box, 0, "فعال بودن حافظه (1=فعال)", ttk.Combobox(
+            memory_box, textvariable=ai_memory_enabled_var, values=["0", "1"],
+            state="readonly", width=35))
+        ttk.Label(memory_box, text=T("یادداشت‌ها و ترجیحات ماندگار که با فعال بودن حافظه به مدل فرستاده می‌شوند:")).pack(
+            anchor="e" if rtl else "w", padx=12, pady=(8, 2))
+        ai_memory_text.pack(in_=memory_box, fill="x", expand=True, padx=12, pady=(0, 10))
         disclaimer = "\n".join((
             T("مدل محلی باید API سازگار با OpenAI ارائه کند؛ نمونه Ollama: {}.", "http://127.0.0.1:11434/v1"),
             T("کلید API خارج از پایگاه داده و به‌صورت محافظت‌شده برای همین کاربر ذخیره می‌شود."),
             T("هنگام استفاده از عامل اجرایی، متن درخواست و اطلاعاتی از پایگاه داده که برای انجام عملیات لازم است، به سرویس هوش مصنوعی انتخاب‌شده ارسال می‌شود؛ از ارسال اطلاعات حساس خودداری کنید و پیش از هر تغییر آن را بررسی کنید."),
             T("تاریخچه گفت‌وگوها و داده‌های اصلی برنامه به‌صورت محلی در SQLite ذخیره می‌شوند."),
+            T("برای مکالمه صوتی، میکروفون و خروجی صدا به بسته‌های اختیاری numpy و sounddevice نیاز دارند؛ تبدیل گفتار و تولید صدا از سرویس صوتی جداگانه استفاده می‌کنند."),
+            T("حافظه بلندمدت اختیاری است؛ فقط متن واردشده در کادر حافظه ذخیره و در صورت فعال بودن برای مدل ارسال می‌شود. کلیدهای API در حافظه ذخیره نمی‌شوند."),
         ))
         ttk.Label(
             tabs[4], text=T(disclaimer), wraplength=850,
@@ -2089,9 +2118,16 @@ class App(tk.Tk, ReportsMixin):
                 "inactive_unit_charge_policy": next(
                     (k for k, label in inactive_policy_opts if label == inactive_policy_var.get()), "next_month"),
                 "ai_enabled": "1" if ai_enabled_var.get() == "1" else "0",
-                "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local") else "api",
+                "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local", "anthropic", "gemini", "openai_compatible") else "api",
                 "ai_endpoint": ai_endpoint_var.get().strip(),
                 "ai_model": ai_model_var.get().strip(),
+                "ai_voice_enabled": "1" if ai_voice_enabled_var.get() == "1" else "0",
+                "ai_voice_endpoint": ai_voice_endpoint_var.get().strip(),
+                "ai_stt_model": ai_stt_model_var.get().strip() or "whisper-1",
+                "ai_tts_model": ai_tts_model_var.get().strip() or "tts-1",
+                "ai_tts_voice": ai_tts_voice_var.get().strip() or "alloy",
+                "ai_memory_enabled": "1" if ai_memory_enabled_var.get() == "1" else "0",
+                "ai_memory_text": ai_memory_text.get("1.0", "end-1c").strip()[:8000],
                 "ai_api_key": "",
             })
             current_chat = getattr(self, "_ai_chat_window", None)
