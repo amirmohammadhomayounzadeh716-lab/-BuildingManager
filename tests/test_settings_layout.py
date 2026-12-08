@@ -73,3 +73,8 @@ class AIChatKeyboardRegressionTests(unittest.TestCase):
         self.assertNotIn("record_and_transcribe", source)
         self.assertNotIn("speak_last_answer", source)
         self.assertNotIn("ai_voice", source)
+
+    def test_voice_feature_is_removed_from_repository(self):
+        root = Path(__file__).resolve().parents[1]
+        self.assertFalse((root / "building_manager" / "ai_voice.py").exists())
+        self.assertFalse((root / "tests" / "test_ai_voice.py").exists())
