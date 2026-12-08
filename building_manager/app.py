@@ -3,14 +3,20 @@ from .ai_secrets import load_api_key, save_api_key
 import threading
 from .ai_provider import request_ai
 from .ai_chat import AIChatWindow
+from .shortcuts import (
+    DEFAULT_SHORTCUTS, DEFAULT_CLIPBOARD_ACTIONS, SHORTCUT_LABELS,
+    SHORTCUT_ORDER, event_to_shortcut, load_shortcuts,
+    to_tk_sequence, validate_shortcuts,
+)
 
 class App(tk.Tk, ReportsMixin):
     def __init__(self):
         super().__init__()
         # Load the optional API credential from per-user protected storage.
         self._ai_api_key = load_api_key()
-        self._install_clipboard_shortcuts()
         self.db = Database()
+        self._shortcuts = load_shortcuts(self.db.get("keyboard_shortcuts", ""))
+        self._install_clipboard_shortcuts()
         self._ai_chat_window = None
         i18n.set_language(self.db.get("language"))
         self.year, self.month = current_shamsi_year(), current_shamsi_month()
@@ -28,19 +34,10 @@ class App(tk.Tk, ReportsMixin):
 
 
     def _install_clipboard_shortcuts(self):
-        """Install consistent clipboard shortcuts and a context menu for text controls."""
-        tag = "BuildingManagerClipboard"
-        self._clipboard_tag = tag
-        for sequence, action in (
-            ("<Control-c>", "copy"), ("<Control-C>", "copy"),
-            ("<Control-x>", "cut"), ("<Control-X>", "cut"),
-            ("<Control-v>", "paste"), ("<Control-V>", "paste"),
-            ("<Control-a>", "select_all"), ("<Control-A>", "select_all"),
-            ("<Control-Insert>", "copy"), ("<Shift-Insert>", "paste"),
-            ("<Shift-Delete>", "cut"),
-        ):
-            self.bind_class(tag, sequence,
-                            lambda event, op=action: self._clipboard_action(event, op))
+        """Install context-aware shortcuts and the text-editing context menu."""
+        self._clipboard_tag = "BuildingManagerShortcuts"
+        self._shortcut_capture_active = False
+        self._shortcut_sequences = []
         self.bind_all("<FocusIn>", self._clipboard_attach, add="+")
         self.bind_all("<Button-3>", self._clipboard_context_menu, add="+")
         self._clipboard_menu = tk.Menu(self, tearoff=0)
@@ -49,6 +46,7 @@ class App(tk.Tk, ReportsMixin):
         self._clipboard_menu.add_command(label=T("پیست"), command=lambda: self._clipboard_action_for_focus("paste"))
         self._clipboard_menu.add_separator()
         self._clipboard_menu.add_command(label=T("انتخاب همه"), command=lambda: self._clipboard_action_for_focus("select_all"))
+        self._refresh_shortcut_bindings()
 
     def _refresh_clipboard_menu_labels(self):
         menu = getattr(self, "_clipboard_menu", None)
@@ -62,11 +60,32 @@ class App(tk.Tk, ReportsMixin):
             except tk.TclError:
                 pass
 
+    def _refresh_shortcut_bindings(self):
+        """Rebind configured shortcuts and suppress old native clipboard bindings when reassigned."""
+        tag = self._clipboard_tag
+        for sequence in self._shortcut_sequences:
+            try:
+                self.bind_class(tag, sequence, "")
+            except tk.TclError:
+                pass
+        mapping = {}
+        for action, shortcut in self._shortcuts.items():
+            sequence = to_tk_sequence(shortcut)
+            if sequence:
+                mapping[sequence] = action
+        for sequence in DEFAULT_CLIPBOARD_ACTIONS:
+            mapping.setdefault(sequence, None)
+        self._shortcut_sequences = list(mapping)
+        for sequence, action in mapping.items():
+            self.bind_class(
+                tag, sequence,
+                lambda event, op=action, seq=sequence: self._dispatch_shortcut(event, op, seq),
+            )
+
     def _clipboard_attach(self, event):
+        """Attach the shortcut bindtag before widget-class defaults on every focused control."""
         widget = event.widget
         try:
-            if widget.winfo_class() not in {"Entry", "TEntry", "Text", "TCombobox", "TSpinbox", "Listbox"}:
-                return
             tags = widget.bindtags()
             if self._clipboard_tag not in tags:
                 widget.bindtags((tags[0], self._clipboard_tag, *tags[1:]))
@@ -102,66 +121,226 @@ class App(tk.Tk, ReportsMixin):
             self._clipboard_action_on(widget, action)
 
     def _clipboard_action_on(self, widget, action):
+        """Perform clipboard operations only on controls that support that operation."""
         if widget is None:
-            return
+            return False
         try:
             is_text = isinstance(widget, tk.Text)
             is_list = isinstance(widget, tk.Listbox)
             is_entry = isinstance(widget, (tk.Entry, ttk.Entry, ttk.Combobox, ttk.Spinbox))
-            if not (is_text or is_list or is_entry):
-                return
+            is_tree = isinstance(widget, ttk.Treeview)
+            if not (is_text or is_list or is_entry or is_tree):
+                return False
             editable = self._clipboard_editable(widget)
             if action == "copy":
-                selected = self._clipboard_get_selection(widget)
-                if selected:
+                if is_tree:
+                    selection = widget.selection()
+                    if not selection:
+                        return False
+                    values = widget.item(selection[0], "values")
                     self.clipboard_clear()
-                    self.clipboard_append(selected)
-                return
+                    self.clipboard_append("\\t".join(str(value) for value in values))
+                    return True
+                selected = self._clipboard_get_selection(widget)
+                if not selected:
+                    return False
+                self.clipboard_clear()
+                self.clipboard_append(selected)
+                return True
             if action == "select_all":
                 if is_text:
                     widget.tag_add("sel", "1.0", "end-1c")
                     widget.mark_set("insert", "end-1c")
                 elif is_list:
                     widget.selection_set(0, "end")
+                elif is_tree:
+                    children = widget.get_children("")
+                    if not children:
+                        return False
+                    widget.selection_set(children)
                 else:
                     widget.selection_range(0, "end")
                     widget.icursor("end")
-                return
+                return True
             if not editable:
-                return
+                return False
             if action == "cut":
                 selected = self._clipboard_get_selection(widget)
-                if not selected:
-                    return
+                if not selected or is_list or is_tree:
+                    return False
                 self.clipboard_clear()
                 self.clipboard_append(selected)
-                if is_text:
-                    widget.delete("sel.first", "sel.last")
-                elif is_list:
-                    for index in reversed(widget.curselection()):
-                        widget.delete(index)
-                else:
-                    widget.delete("sel.first", "sel.last")
-                return
+                widget.delete("sel.first", "sel.last")
+                return True
             if action == "paste":
+                if is_list or is_tree:
+                    return False
                 try:
                     value = self.clipboard_get()
                 except tk.TclError:
-                    return
-                if is_text:
-                    if widget.tag_ranges("sel"):
-                        widget.delete("sel.first", "sel.last")
-                    widget.insert("insert", value)
-                elif is_list:
-                    widget.insert("active", value)
+                    return False
+                if is_text and widget.tag_ranges("sel"):
+                    widget.delete("sel.first", "sel.last")
                 else:
                     try:
                         widget.delete("sel.first", "sel.last")
                     except tk.TclError:
                         pass
-                    widget.insert("insert", value)
+                widget.insert("insert", value)
+                return True
         except (tk.TclError, AttributeError, TypeError):
-            return
+            return False
+        return False
+
+    def _is_text_control(self, widget):
+        try:
+            return widget.winfo_class() in {
+                "Entry", "TEntry", "Text", "TCombobox", "TSpinbox", "Spinbox"
+            }
+        except (tk.TclError, AttributeError):
+            return False
+
+    def _iter_descendants(self, root):
+        for child in root.winfo_children():
+            yield child
+            yield from self._iter_descendants(child)
+
+    def _active_table(self):
+        try:
+            for widget in self._iter_descendants(self.content):
+                if isinstance(widget, DataTable) and widget.winfo_ismapped():
+                    return widget
+        except (tk.TclError, AttributeError):
+            pass
+        return None
+
+    def _dispatch_shortcut(self, event, action, sequence):
+        """Run a shortcut only when its focused widget and current page support it."""
+        if getattr(self, "_shortcut_capture_active", False):
+            return None
+        widget = event.widget
+        expected = DEFAULT_CLIPBOARD_ACTIONS.get(sequence)
+        if expected and action != expected and self._is_text_control(widget):
+            if action:
+                self._perform_shortcut(action, event)
+            return "break"
+        if action in {"copy", "cut", "paste", "select_all"}:
+            return "break" if self._clipboard_action_on(widget, action) else None
+        if action in {"undo", "redo"}:
+            if isinstance(widget, tk.Text):
+                try:
+                    widget.edit_undo() if action == "undo" else widget.edit_redo()
+                    return "break"
+                except tk.TclError:
+                    return None
+            return None
+        try:
+            top = widget.winfo_toplevel()
+        except (tk.TclError, AttributeError):
+            top = self
+        if action == "cancel":
+            if top is not self:
+                try:
+                    top.destroy()
+                    return "break"
+                except tk.TclError:
+                    return None
+            return None
+        if action == "save":
+            if top is not self and isinstance(top, FormDialog):
+                top.submit()
+                return "break"
+            callback = getattr(self, "_settings_save_callback", None)
+            if self.page == "settings" and callable(callback):
+                callback()
+                return "break"
+            return None
+        if top is not self:
+            return None
+        return self._perform_shortcut(action, event)
+
+    def _perform_shortcut(self, action, event=None):
+        """Contextual application actions. Return 'break' only after handling the key."""
+        pages = {
+            "go_dashboard": "dashboard", "go_month": "month",
+            "go_units": "units", "go_debtors": "debtors", "go_settings": "settings",
+        }
+        if action in pages:
+            self.show(pages[action])
+            return "break"
+        if action == "help":
+            self.show("help")
+            return "break"
+        if action == "refresh":
+            self.render()
+            return "break"
+        table = self._active_table()
+        if action == "find":
+            if table is None or getattr(table, "search_entry", None) is None:
+                return None
+            table.search_entry.focus_set()
+            return "break"
+        if action == "export_pdf":
+            if self.page == "month":
+                self.pdf_month_report()
+            elif self.page == "debtors":
+                self.pdf_debtors(self.debt_kind)
+            elif self.page == "dashboard":
+                self.pdf_annual_report()
+            else:
+                return None
+            return "break"
+        if action == "export_excel":
+            if self.page == "month":
+                self.excel_month()
+            elif self.page == "dashboard":
+                self.excel_annual()
+            else:
+                return None
+            return "break"
+        if action == "add_unit" and self.page == "units":
+            self.unit_dialog(None)
+            return "break"
+        if action == "add_payment" and self.page == "month" and self.tab == "payments":
+            self.payment_dialog(None)
+            return "break"
+        if action == "add_expense" and self.page == "month" and self.tab == "expenses":
+            self.expense_dialog(None)
+            return "break"
+        if action == "add_income" and self.page == "month" and self.tab == "incomes":
+            self.income_dialog(None)
+            return "break"
+        if action in {"open_selected", "edit_selected", "delete_selected", "copy"}:
+            if table is None or event is None or event.widget is not table.tree:
+                return None
+            record_id = self._selected_id(table)
+            if action == "copy":
+                return "break" if self._clipboard_action_on(table.tree, "copy") else None
+            if record_id is None:
+                return None
+            if action in {"open_selected", "edit_selected"}:
+                editors = {
+                    "units": self.unit_dialog, "payments": self.payment_dialog,
+                    "expenses": self.expense_dialog, "incomes": self.income_dialog,
+                }
+                editor = editors.get(table.key)
+                if editor is None:
+                    return None
+                editor(record_id)
+                return "break"
+            if action == "delete_selected":
+                if table.key == "units":
+                    self.delete_unit()
+                elif table.key == "payments":
+                    self.delete_record(table, self.db.delete_payment, "پرداخت انتخاب‌شده حذف شود؟")
+                elif table.key == "expenses":
+                    self.delete_record(table, self.db.delete_expense, "هزینه انتخاب‌شده حذف شود؟")
+                elif table.key == "incomes":
+                    self.delete_record(table, self.db.delete_income, "درآمد انتخاب‌شده حذف شود؟")
+                else:
+                    return None
+                return "break"
+        return None
 
     def _clipboard_context_menu(self, event):
         widget = event.widget
@@ -200,7 +379,9 @@ class App(tk.Tk, ReportsMixin):
     def reload_preferences(self, first=False):
         """زبان، تم و اندازه‌ی قلم را از تنظیمات می‌خواند و کل پنجره را دوباره می‌سازد."""
         i18n.set_language(self.db.get("language"))
+        self._shortcuts = load_shortcuts(self.db.get("keyboard_shortcuts", ""))
         self._refresh_clipboard_menu_labels()
+        self._refresh_shortcut_bindings()
         # تغییر زبان در تنظیمات باید فونت پیش‌فرض را نیز هم‌زمان به‌روزرسانی کند.
         self.font_family = self._pick_font()
         self.apply_theme()
@@ -1526,8 +1707,8 @@ class App(tk.Tk, ReportsMixin):
         self.page_title(parent, T("تنظیمات پیشرفته ساختمان"))
         notebook = ttk.Notebook(parent)
         notebook.pack(fill="both", expand=True, padx=20, pady=10)
-        tabs = [ttk.Frame(notebook) for _ in range(5)]
-        labels = ["اطلاعات ساختمان", "تنظیمات ظاهری", "تنظیمات منطقی", "تنظیمات PDF و Excel", "هوش مصنوعی"]
+        tabs = [ttk.Frame(notebook) for _ in range(6)]
+        labels = ["اطلاعات ساختمان", "تنظیمات ظاهری", "تنظیمات منطقی", "تنظیمات PDF و Excel", "هوش مصنوعی", "کلیدهای میانبر"]
         order = list(zip(tabs, labels))
         # ترتیب زبانه‌ها ثابت است؛ تنظیمات PDF و Excel پیش از زبانه‌ی دستیار هوش مصنوعی قرار دارد.
         for frame, label in order:
@@ -1705,6 +1886,89 @@ class App(tk.Tk, ReportsMixin):
         )
         test_button.pack(anchor="e" if rtl else "w", padx=24, pady=8)
 
+        # --- کلیدهای میانبر قابل تنظیم ---
+        shortcut_values = load_shortcuts(db.get("keyboard_shortcuts", ""))
+        shortcut_outer = ttk.Frame(tabs[5])
+        shortcut_outer.pack(fill="both", expand=True, padx=8, pady=8)
+        shortcut_canvas = tk.Canvas(shortcut_outer, highlightthickness=0, bd=0,
+                                    background=self.colors.get("bg", "#f2f2f2"))
+        shortcut_scroll = ttk.Scrollbar(shortcut_outer, orient="vertical", command=shortcut_canvas.yview)
+        shortcut_canvas.configure(yscrollcommand=_autohide_scrollbar(shortcut_scroll))
+        shortcut_scroll.pack(side=side_end(), fill="y")
+        shortcut_canvas.pack(side=side_start(), fill="both", expand=True)
+        shortcut_content = ttk.Frame(shortcut_canvas)
+        shortcut_window = shortcut_canvas.create_window((0, 0), window=shortcut_content, anchor="nw")
+
+        def update_shortcut_scrollregion(_event=None):
+            shortcut_canvas.configure(scrollregion=shortcut_canvas.bbox("all"))
+
+        def resize_shortcut_content(event):
+            shortcut_canvas.itemconfigure(shortcut_window, width=event.width)
+
+        shortcut_content.bind("<Configure>", update_shortcut_scrollregion)
+        shortcut_canvas.bind("<Configure>", resize_shortcut_content)
+        ttk.Label(
+            shortcut_content,
+            text=T("برای تغییر میانبر، دکمه تغییر را بزنید و کلید یا ترکیب دلخواه را فشار دهید. برای غیرفعال‌کردن از دکمه غیرفعال استفاده کنید."),
+            wraplength=900, justify="right" if rtl else "left",
+        ).pack(anchor=text_anchor(), padx=14, pady=(8, 12))
+
+        shortcut_vars, capture_buttons = {}, {}
+
+        def finish_capture(action, button, event):
+            candidate = event_to_shortcut(event)
+            if not candidate:
+                return "break"
+            proposed = dict(shortcut_values)
+            proposed[action] = candidate
+            duplicate = validate_shortcuts(proposed)
+            self._shortcut_capture_active = False
+            button.configure(text=T("تغییر"))
+            if duplicate:
+                self.warn("میانبر {} قبلاً استفاده شده است.", duplicate[0])
+                return "break"
+            shortcut_values[action] = candidate
+            shortcut_vars[action].set(candidate)
+            return "break"
+
+        def begin_capture(action, button):
+            self._shortcut_capture_active = True
+            button.configure(text=T("در انتظار کلید..."))
+            button.focus_set()
+            button.bind("<KeyPress>", lambda event, a=action, b=button: finish_capture(a, b, event))
+
+        def disable_shortcut(action, button):
+            shortcut_values[action] = ""
+            shortcut_vars[action].set(T("غیرفعال"))
+            self._shortcut_capture_active = False
+            button.configure(text=T("تغییر"))
+
+        for action in SHORTCUT_ORDER:
+            line = ttk.Frame(shortcut_content)
+            line.pack(fill="x", padx=12, pady=3)
+            ttk.Label(line, text=T(SHORTCUT_LABELS[action]), width=30,
+                      anchor=text_anchor()).pack(side=side_start(), padx=5)
+            var = tk.StringVar(value=shortcut_values.get(action, "") or T("غیرفعال"))
+            shortcut_vars[action] = var
+            ttk.Entry(line, textvariable=var, state="readonly", width=20,
+                      justify="center").pack(side=side_start(), padx=5)
+            change_button = ttk.Button(line, text=T("تغییر"))
+            change_button.configure(command=lambda a=action, b=change_button: begin_capture(a, b))
+            change_button.pack(side=side_start(), padx=3)
+            capture_buttons[action] = change_button
+            ttk.Button(line, text=T("غیرفعال"),
+                       command=lambda a=action, b=change_button: disable_shortcut(a, b)).pack(side=side_start(), padx=3)
+
+        def reset_shortcuts():
+            for action, default in DEFAULT_SHORTCUTS.items():
+                shortcut_values[action] = default
+                shortcut_vars[action].set(default)
+                capture_buttons[action].configure(text=T("تغییر"))
+            self._shortcut_capture_active = False
+
+        ttk.Button(shortcut_content, text=T("بازنشانی پیش‌فرض‌ها"),
+                   command=reset_shortcuts).pack(anchor=text_anchor(), padx=14, pady=12)
+
         # --- سیاست شارژ واحد غیرفعال ---
         inactive_policy_opts = [
             ("same_month", T("از ابتدای همان ماه؛ دیگر شارژ نگیرد")),
@@ -1776,7 +2040,11 @@ class App(tk.Tk, ReportsMixin):
                 return self.error(message)
             if initial1 < 0 or initial2 < 0:
                 return self.error("موجودی اولیه نمی‌تواند منفی باشد.")
+            duplicate = validate_shortcuts(shortcut_values)
+            if duplicate:
+                return self.warn("میانبر {} بیش از یک بار استفاده شده است.", duplicate[0])
             values = {k: v.get().strip() for k, v in {**text_vars, **acc_vars}.items()}
+            values["keyboard_shortcuts"] = json.dumps(shortcut_values, ensure_ascii=False)
             for key in ("account1_name", "account2_name", "account1_pdf", "account2_pdf"):
                 values[key] = values[key] or SETTING_DEFAULTS[key]
             if values["account1_name"] == values["account2_name"]:
@@ -1817,6 +2085,7 @@ class App(tk.Tk, ReportsMixin):
             self.render()
             self.info("تمامی تنظیمات با موفقیت ذخیره و در محاسبات اعمال شد.")
 
+        self._settings_save_callback = save
         ttk.Button(parent, text=T("ذخیره کلیه تغییرات تنظیمات"), style="Accent.TButton", command=save).pack(pady=14)
 
     # ------------------------------------------------------------------
