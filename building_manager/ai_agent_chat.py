@@ -263,7 +263,7 @@ class AIChatWindow:
         return "break"
 
     def _insert_newline(self, _event=None):
-        self.prompt.insert("insert", "\\n")
+        self.prompt.insert("insert", "\n")
         return "break"
 
     def send_message(self):
