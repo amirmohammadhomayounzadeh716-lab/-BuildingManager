@@ -86,7 +86,8 @@ def to_tk_sequence(shortcut):
         key = key.lower()
     else:
         key = {"Enter": "Return", "PageUp": "Prior",
-               "PageDown": "Next", "Space": "space"}.get(key, key)
+               "PageDown": "Next", "Space": "space",
+               "Backspace": "BackSpace"}.get(key, key)
     tk_parts.append(key)
     return "<" + "-".join(tk_parts) + ">"
 

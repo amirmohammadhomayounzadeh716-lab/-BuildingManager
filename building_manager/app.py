@@ -1,4 +1,6 @@
 from .reports import *
+from pathlib import Path
+import sys
 from .ai_secrets import load_api_key, save_api_key, load_voice_api_key, save_voice_api_key
 import threading
 from .ai_provider import request_ai
@@ -12,6 +14,14 @@ from .shortcuts import (
 class App(tk.Tk, ReportsMixin):
     def __init__(self):
         super().__init__()
+        # Keep the window/taskbar icon consistent with the packaged executable.
+        try:
+            icon_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+            icon_path = icon_root / "icon.ico"
+            if icon_path.is_file():
+                self.iconbitmap(default=str(icon_path))
+        except (OSError, tk.TclError):
+            pass
         # Load the optional API credential from per-user protected storage.
         self._ai_api_key = load_api_key()
         self._ai_voice_api_key = load_voice_api_key()
