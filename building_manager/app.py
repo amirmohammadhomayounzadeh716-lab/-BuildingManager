@@ -1877,7 +1877,7 @@ class App(tk.Tk, ReportsMixin):
             ai_box, textvariable=ai_model_var, width=38))
         row(ai_box, 4, "کلید API", ttk.Entry(
             ai_box, textvariable=ai_key_var, width=38, show="*"))
-        ttk.Label(ai_box, text=T("ارسال پیام: Enter | رفتن به خط بعد: Shift + Enter"),
+        ttk.Label(ai_box, text=T("راهنمای کلیدهای پیام: Enter برای ارسال؛ Shift + Enter برای خط جدید."),
                    style="Muted.TLabel").grid(row=5, column=0, columnspan=2, sticky=text_anchor(), padx=12, pady=6)
         memory_box = group(tab_content[4], "حافظه بلندمدت قابل مدیریت")
         ai_memory_text = tk.Text(memory_box, height=5, wrap="word")
