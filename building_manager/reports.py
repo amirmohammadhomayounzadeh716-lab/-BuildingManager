@@ -7,10 +7,11 @@ class PdfKit:
     MAX_CELL_FONT = 12.5
     CELL_PAD_X = 12
 
-    def __init__(self, rtl_fn):
+    def __init__(self, rtl_fn, font_name=PDF_FONT):
         self.rtl = rtl_fn
+        self.font_name = font_name
         # متن فارسی باید همگی از همان فونت اصلی ثبت‌شده استفاده کند تا خانواده‌ی قلم مخلوط نشود.
-        base = dict(fontName=PDF_FONT)
+        base = dict(fontName=self.font_name)
         # اندازه‌های پایه نقطه شروع‌اند؛ اندازه نهایی عنوان‌ها و سلول‌ها با فضای واقعی تنظیم می‌شود.
         self.s_title = ParagraphStyle("bm_title", fontSize=20, leading=27, alignment=1, spaceAfter=5, **base)
         self.s_sub = ParagraphStyle("bm_sub", fontSize=12, leading=17, alignment=1, textColor=rl_colors.grey, **base)
@@ -316,10 +317,12 @@ class ReportsMixin:
             if get_display is not None:
                 text = get_display(text, base_dir="R")
             return text
-        if not register_pdf_font():
-            self.error("فونت مناسب برای PDF پیدا نشد. فایل Vazirmatn.ttf را در پوشه‌ی fonts قرار دهید.")
+        # PDF دقیقاً همان خانواده فونتی را جاسازی می‌کند که رابط اصلی با self.font_family انتخاب کرده است.
+        pdf_font_name = register_pdf_font(self.font_family)
+        if not pdf_font_name:
+            self.error(f"فایل فونت «{self.font_family}» رابط برنامه برای ساخت PDF پیدا نشد.")
             return None
-        return PdfKit(rtl_fn)
+        return PdfKit(rtl_fn, pdf_font_name)
 
     def ask_save(self, ext, initialfile, label):
         return filedialog.asksaveasfilename(parent=self, defaultextension=ext, initialfile=initialfile,
