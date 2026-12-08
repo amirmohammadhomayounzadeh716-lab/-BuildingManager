@@ -16,6 +16,7 @@ on:
       - release/19
       - release/19.1
       - release/19.2
+      - release/19.6
     tags:
       - "v*"
 
@@ -204,6 +205,21 @@ jobs:
           target_commitish: ${{ github.sha }}
           generate_release_notes: false
           body_path: RELEASE_NOTES_19.5.md
+          overwrite_files: true
+          files: dist/BuildingManager_Setup.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+ 
+      - name: Publish BuildingManager v19.6 Release
+        if: github.ref == 'refs/heads/release/19.6'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: BuildingManager v19.6 | نسخه 19.6
+          tag_name: v19.6
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: false
+          body_path: RELEASE_NOTES_19.6.md
           overwrite_files: true
           files: dist/BuildingManager_Setup.exe
         env:
