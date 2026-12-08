@@ -16,6 +16,7 @@ on:
       - release/19
       - release/19.1
       - release/19.2
+      - release/19.4
     tags:
       - "v*"
 
@@ -181,7 +182,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish BuildingManager v19.4 Release
-        if: github.ref == 'refs/tags/v19.4'
+        if: github.ref == 'refs/tags/v19.4' || github.ref == 'refs/heads/release/19.4'
         uses: softprops/action-gh-release@v2
         with:
           name: BuildingManager v19.4 | نسخه 19.4
