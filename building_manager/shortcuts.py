@@ -92,9 +92,16 @@ class ShortcutManager:
         try:
             loaded = json.loads(saved) if isinstance(saved, str) and saved.strip() else saved
             if isinstance(loaded, dict):
+                used = set()
                 for action in DEFAULT_SHORTCUTS:
-                    if action in loaded:
-                        self.bindings[action] = normalize_shortcut(loaded[action])
+                    candidate = normalize_shortcut(loaded.get(action, DEFAULT_SHORTCUTS[action]))
+                    if candidate and candidate in used:
+                        candidate = normalize_shortcut(DEFAULT_SHORTCUTS[action])
+                    if candidate and candidate in used:
+                        candidate = None
+                    self.bindings[action] = candidate
+                    if candidate:
+                        used.add(candidate)
         except (TypeError, ValueError, json.JSONDecodeError):
             pass
         self.tag = "BuildingManagerShortcutKeys"
@@ -283,10 +290,30 @@ class ShortcutManager:
             return False
         return True
 
+    @staticmethod
+    def is_safe_shortcut(shortcut):
+        normalized = normalize_shortcut(shortcut)
+        if not normalized:
+            return False
+        parts = normalized.split("+")
+        key = parts[-1]
+        modifiers = set(parts[:-1])
+        special_keys = {
+            "Esc", "Enter", "Delete", "Backspace", "Insert", "Home", "End",
+            "Left", "Right", "Up", "Down", "PageUp", "PageDown", "Tab",
+            "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10",
+            "F11", "F12", "F13", "F14", "F15", "F16", "F17", "F18",
+            "F19", "F20", "F21", "F22", "F23", "F24",
+        }
+        return bool(modifiers.intersection({"Ctrl", "Alt"}) or key in special_keys)
+
     def set_binding(self, action, shortcut):
         if action not in DEFAULT_SHORTCUTS:
             raise KeyError(action)
-        self.bindings[action] = normalize_shortcut(shortcut)
+        normalized = normalize_shortcut(shortcut)
+        if normalized and not self.is_safe_shortcut(normalized):
+            raise ValueError("unsafe_shortcut")
+        self.bindings[action] = normalized
 
     def conflict_for(self, shortcut, except_action=None):
         normalized = normalize_shortcut(shortcut)

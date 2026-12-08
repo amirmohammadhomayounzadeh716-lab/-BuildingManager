@@ -20,6 +20,13 @@ class ShortcutDefinitionTests(unittest.TestCase):
         self.assertIsNone(normalize_shortcut(""))
         self.assertIsNone(normalize_shortcut(None))
 
+    def test_plain_printable_key_is_not_a_safe_global_shortcut(self):
+        from building_manager.shortcuts import ShortcutManager
+        self.assertFalse(ShortcutManager.is_safe_shortcut("A"))
+        self.assertFalse(ShortcutManager.is_safe_shortcut("Shift+N"))
+        self.assertTrue(ShortcutManager.is_safe_shortcut("Ctrl+Shift+N"))
+        self.assertTrue(ShortcutManager.is_safe_shortcut("F6"))
+
 
 if __name__ == "__main__":
     unittest.main()

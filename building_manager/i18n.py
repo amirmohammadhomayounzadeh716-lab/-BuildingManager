@@ -439,6 +439,8 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 عملیات | Actions | الإجراءات | İşlemler | Aktionen | Opérations | 操作 | 操作 | 작업
 گزارش‌ها | Reports | التقارير | Raporlar | Berichte | Rapports | 报告 | レポート | 보고서
 کلیپ‌بورد | Clipboard | الحافظة | Pano | Zwischenablage | Presse-papiers | 剪贴板 | クリップボード | 클립보드
+میانبر نامعتبر | Invalid shortcut | اختصار غير صالح | Geçersiz kısayol | Ungültiges Tastenkürzel | Raccourci non valide | 快捷键无效 | 無効なショートカット | 잘못된 바로 가기
+برای جلوگیری از اختلال در تایپ، از ترکیب Ctrl یا Alt یا یک کلید عملکردی استفاده کنید. | To avoid interfering with typing, use Ctrl or Alt with a key, or a function key. | لتجنب التأثير على الكتابة، استخدم Ctrl أو Alt مع مفتاح أو مفتاح وظيفة. | Yazmayı engellememek için Ctrl veya Alt içeren bir birleşim ya da işlev tuşu kullanın. | Um die Eingabe nicht zu stören, verwenden Sie Ctrl oder Alt mit einer Taste oder eine Funktionstaste. | Pour ne pas gêner la saisie, utilisez Ctrl ou Alt avec une touche, ou une touche de fonction. | 为避免影响正常输入，请使用包含 Ctrl 或 Alt 的组合键，或功能键。 | 入力を妨げないよう、Ctrl または Alt を含む組み合わせ、またはファンクションキーを使用してください。 | 입력을 방해하지 않도록 Ctrl 또는 Alt 조합이나 기능 키를 사용하세요.
 """
 
 class I18n:
