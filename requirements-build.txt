@@ -4,7 +4,3 @@ reportlab
 arabic-reshaper
 python-bidi
 openpyxl
-
-# Optional voice I/O runtime packages; imported lazily by ai_voice.py
-numpy>=1.24
-sounddevice>=0.4.6
