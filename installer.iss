@@ -3,7 +3,7 @@
 #if GetEnv("APP_VERSION") != ""
   #define AppVersion GetEnv("APP_VERSION")
 #else
-  #define AppVersion "19"
+  #define AppVersion "19.6"
 #endif
 #define AppPublisher "Amir-Mohammad"
 #define AppExeName "BuildingManager.exe"

@@ -1835,8 +1835,6 @@ class App(tk.Tk, ReportsMixin):
         ai_tts_model_var = tk.StringVar(value=db.get("ai_tts_model", "tts-1"))
         ai_tts_voice_var = tk.StringVar(value=db.get("ai_tts_voice", "alloy"))
         ai_memory_enabled_var = tk.StringVar(value=db.get("ai_memory_enabled", "0"))
-        ai_memory_text = tk.Text(memory_box, height=5, wrap="word")
-        ai_memory_text.insert("1.0", db.get("ai_memory_text", ""))
         ai_box = group(tabs[4], "اتصال اختیاری به سرویس هوش مصنوعی")
         row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(
             ai_box, textvariable=ai_enabled_var, values=["0", "1"],
@@ -1865,6 +1863,8 @@ class App(tk.Tk, ReportsMixin):
         row(ai_box, 9, "صدای خروجی (Voice)", ttk.Entry(
             ai_box, textvariable=ai_tts_voice_var, width=38))
         memory_box = group(tabs[4], "حافظه بلندمدت قابل مدیریت")
+        ai_memory_text = tk.Text(memory_box, height=5, wrap="word")
+        ai_memory_text.insert("1.0", db.get("ai_memory_text", ""))
         row(memory_box, 0, "فعال بودن حافظه (1=فعال)", ttk.Combobox(
             memory_box, textvariable=ai_memory_enabled_var, values=["0", "1"],
             state="readonly", width=35))
