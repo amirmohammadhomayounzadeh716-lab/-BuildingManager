@@ -17,6 +17,7 @@ on:
       - release/19.1
       - release/19.2
       - release/19.6
+      - release/19.7
     tags:
       - "v*"
 
@@ -218,6 +219,13 @@ jobs:
           git tag -f v19.6 $env:GITHUB_SHA
           git push origin refs/tags/v19.6 --force
 
+      - name: Point v19.7 tag at the validated release commit
+        if: github.ref == 'refs/heads/release/19.7'
+        shell: pwsh
+        run: |
+          git tag -f v19.7 $env:GITHUB_SHA
+          git push origin refs/tags/v19.7 --force
+
       - name: Publish BuildingManager v19.6 Release
         if: github.ref == 'refs/heads/release/19.6'
         uses: softprops/action-gh-release@v2
@@ -227,6 +235,20 @@ jobs:
           target_commitish: ${{ github.sha }}
           generate_release_notes: false
           body_path: RELEASE_NOTES_19.6.md
+          overwrite_files: true
+          files: dist/BuildingManager_Setup.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish BuildingManager v19.7 Release
+        if: github.ref == 'refs/heads/release/19.7'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: BuildingManager v19.7 | نسخه 19.7
+          tag_name: v19.7
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: false
+          body_path: RELEASE_NOTES_19.7.md
           overwrite_files: true
           files: dist/BuildingManager_Setup.exe
         env:
