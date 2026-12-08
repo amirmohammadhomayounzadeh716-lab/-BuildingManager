@@ -67,8 +67,10 @@ jobs:
             throw "APP_VERSION was not found in building_manager/runtime.py"
           }
           $env:APP_VERSION = $Matches[1]
-          if ($env:GITHUB_REF_NAME -match '^v(\d+\.\d+(?:\.\d+)?)          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
-
+          if ($env:GITHUB_REF_NAME -match '^v(\d+\.\d+(?:\.\d+)?)$') {
+            $env:APP_VERSION = $Matches[1]
+          }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
