@@ -53,8 +53,23 @@ class SettingsLayoutRegressionTests(unittest.TestCase):
         )
         source = source_path.read_text(encoding="utf-8")
         self.assertIn('save_bar.pack(side="bottom", fill="x"', source)
-        self.assertIn(').pack(fill="x", ipady=2)', source)
+        self.assertIn(').grid(row=0, column=0, sticky="ew")', source)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+class AIChatKeyboardRegressionTests(unittest.TestCase):
+    def test_enter_sends_and_shift_enter_inserts_newline(self):
+        source_path = Path(__file__).resolve().parents[1] / "building_manager" / "ai_agent_chat.py"
+        source = source_path.read_text(encoding="utf-8")
+        self.assertIn('self.prompt.bind("<Return>", self._send_shortcut)', source)
+        self.assertIn('self.prompt.bind("<Shift-Return>", self._insert_newline)', source)
+        self.assertIn('def _insert_newline(self, _event=None):', source)
+
+    def test_ai_chat_has_no_voice_controls_or_handlers(self):
+        source_path = Path(__file__).resolve().parents[1] / "building_manager" / "ai_agent_chat.py"
+        source = source_path.read_text(encoding="utf-8")
+        self.assertNotIn("record_and_transcribe", source)
+        self.assertNotIn("speak_last_answer", source)
+        self.assertNotIn("ai_voice", source)
