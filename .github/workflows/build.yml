@@ -211,6 +211,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
  
+      - name: Point v19.6 tag at the validated release commit
+        if: github.ref == 'refs/heads/release/19.6'
+        shell: pwsh
+        run: |
+          git tag -f v19.6 $env:GITHUB_SHA
+          git push origin refs/tags/v19.6 --force
+
       - name: Publish BuildingManager v19.6 Release
         if: github.ref == 'refs/heads/release/19.6'
         uses: softprops/action-gh-release@v2
