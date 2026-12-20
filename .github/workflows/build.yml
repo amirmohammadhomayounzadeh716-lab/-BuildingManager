@@ -18,6 +18,7 @@ on:
       - release/19.2
       - release/19.6
       - release/19.7.1
+      - design/dashboard-modern
     tags:
       - "v*"
 
