@@ -3,30 +3,35 @@ from pathlib import Path
 
 
 class SettingsLayoutRegressionTests(unittest.TestCase):
-    def test_memory_widget_is_created_after_its_parent(self):
+    @classmethod
+    def setUpClass(cls):
         source_path = (
             Path(__file__).resolve().parents[1]
             / "building_manager"
             / "app.py"
         )
-        source = source_path.read_text(encoding="utf-8")
-        parent = 'memory_box = group(tabs[4], "حافظه بلندمدت قابل مدیریت")'
-        child = 'ai_memory_text = tk.Text(memory_box, height=5, wrap="word")'
-        self.assertIn(parent, source)
-        self.assertIn(child, source)
-        self.assertLess(source.index(parent), source.index(child))
+        cls.source = source_path.read_text(encoding="utf-8")
 
-    def test_memory_widgets_use_grid_in_their_shared_parent(self):
-        source_path = (
-            Path(__file__).resolve().parents[1]
-            / "building_manager"
-            / "app.py"
-        )
-        source = source_path.read_text(encoding="utf-8")
-        self.assertIn(
-            'ai_memory_text.grid(row=2, column=0, columnspan=2',
-            source,
-        )
+    def test_settings_has_five_non_ai_tabs(self):
+        self.assertIn("tabs = [ttk.Frame(notebook) for _ in range(5)]", self.source)
+        self.assertIn('"کلیدهای میانبر"]', self.source)
+        self.assertNotIn("هوش مصنوعی", self.source)
+        self.assertNotIn("AIChatWindow", self.source)
+
+    def test_shortcut_tab_uses_the_last_settings_tab(self):
+        self.assertIn("shortcut_outer = ttk.Frame(tabs[4])", self.source)
+        self.assertNotIn("tabs[5]", self.source)
+
+    def test_ai_settings_and_api_fields_are_removed(self):
+        for obsolete in (
+            "ai_enabled_var",
+            "ai_provider_var",
+            "ai_voice_enabled_var",
+            "ai_memory_text",
+            "request_ai",
+            "save_api_key",
+        ):
+            self.assertNotIn(obsolete, self.source)
 
 
 if __name__ == "__main__":
