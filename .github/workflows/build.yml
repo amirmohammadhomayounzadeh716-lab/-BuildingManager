@@ -234,7 +234,7 @@ jobs:
 
 
       - name: Publish BuildingManager v19.7 Release
-        if: (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release BuildingManager 19.7')) || github.ref == 'refs/tags/v19.7'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v19.7'
         uses: softprops/action-gh-release@v2
         with:
           name: BuildingManager v19.7 | نسخه 19.7
