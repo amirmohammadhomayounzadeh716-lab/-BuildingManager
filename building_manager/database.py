@@ -407,50 +407,6 @@ class Database:
         except sqlite3.Error:
             pass
 
-    def ai_list_conversations(self):
-        return self.q(
-            "SELECT id, title, created_at, updated_at "
-            "FROM ai_conversations ORDER BY updated_at DESC, id DESC"
-        )
-
-    def ai_create_conversation(self, title="گفت‌وگوی جدید"):
-        cur = self.exe(
-            "INSERT INTO ai_conversations(title) VALUES(?)",
-            (str(title or "گفت‌وگوی جدید").strip()[:80],),
-        )
-        return cur.lastrowid
-
-    def ai_get_messages(self, conversation_id):
-        return self.q(
-            "SELECT id, role, content, created_at FROM ai_messages "
-            "WHERE conversation_id=? ORDER BY id",
-            (int(conversation_id),),
-        )
-
-    def ai_add_message(self, conversation_id, role, content):
-        if role not in ("user", "assistant"):
-            raise ValueError("invalid-ai-message-role")
-        self.exe(
-            "INSERT INTO ai_messages(conversation_id, role, content) VALUES(?,?,?)",
-            (int(conversation_id), role, str(content)),
-        )
-        self.exe(
-            "UPDATE ai_conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?",
-            (int(conversation_id),),
-        )
-
-    def ai_rename_conversation(self, conversation_id, title):
-        self.exe(
-            "UPDATE ai_conversations SET title=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
-            (str(title or "گفت‌وگوی جدید").strip()[:80], int(conversation_id)),
-        )
-
-    def ai_delete_conversation(self, conversation_id):
-        self.exe(
-            "DELETE FROM ai_conversations WHERE id=?",
-            (int(conversation_id),),
-        )
-
     # ---------------- تنظیمات ----------------
     def get(self, key, default=_UNSET):
         """تنظیم ذخیره‌شده را می‌خواند؛ default صریح حتی اگر None یا صفر باشد حفظ می‌شود.
