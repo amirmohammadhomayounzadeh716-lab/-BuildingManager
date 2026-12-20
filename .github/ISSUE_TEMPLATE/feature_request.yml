@@ -1,0 +1,25 @@
+name: پیشنهاد قابلیت
+description: پیشنهاد یک قابلیت یا بهبود برای BuildingManager
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: چه نیازی را می‌خواهید برطرف کنید؟
+      description: مشکل یا کاری را توضیح دهید که اکنون دشوار است.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: پیشنهاد شما چیست؟
+      description: قابلیت پیشنهادی و نحوه کار آن را توضیح دهید.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: راه‌حل‌های جایگزین یا نکته‌های تکمیلی
+    validations:
+      required: false
