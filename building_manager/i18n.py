@@ -328,6 +328,7 @@ Excel سالانه | Annual Excel | Excel سنوي | Yıllık Excel | Jahres-Exc
 ویرایش مورد انتخاب‌شده | Edit selected item | تعديل العنصر المحدد | Seçili öğeyi düzenle | Ausgewählten Eintrag bearbeiten | Modifier l’élément sélectionné | 编辑所选项目 | 選択項目を編集 | 선택 항목 편집
 حذف مورد انتخاب‌شده | Delete selected item | حذف العنصر المحدد | Seçili öğeyi sil | Ausgewählten Eintrag löschen | Supprimer l’élément sélectionné | 删除所选项目 | 選択項目を削除 | 선택 항목 삭제
 افزودن مورد جدید در صفحه فعلی | Add new item on the current page | إضافة عنصر جديد في الصفحة الحالية | Geçerli sayfaya yeni öğe ekle | Neuen Eintrag auf der aktuellen Seite hinzufügen | Ajouter un élément sur la page actuelle | 在当前页面添加新项目 | 現在のページに新しい項目を追加 | 현재 페이지에 새 항목 추가
+راهنمای آنلاین | Online guide | دليل الاستخدام عبر الإنترنت | Çevrimiçi kılavuz | Online-Handbuch | Guide en ligne | 在线指南 | オンラインガイド | 온라인 가이드
 """ + r"""
 
 برای مشاهده‌ی توضیحات هر قسمت، روی عنوان آن کلیک کنید. | Click a section title to view its instructions. | انقر على عنوان القسم لعرض التعليمات. | Bölüm açıklamaları için başlığa tıklayın. | Klicken Sie auf einen Abschnittstitel. | Cliquez sur un titre de section. | 点击章节标题查看说明。 | 見出しをクリックして説明を表示します。 | 섹션 제목을 클릭해 안내를 확인하세요.
