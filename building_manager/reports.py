@@ -259,18 +259,18 @@ class PdfKit:
 # ----------------------------------------------------------------------
 PALETTES = {
     "light": {
-        "bg": "#f0f0f0", "surface": "#f7f7f7", "card": "#ffffff", "input": "#ffffff",
-        "fg": "#171717", "muted": "#666666", "border": "#c9c9c9", "accent": "#202020",
-        "accent_fg": "#ffffff", "select_bg": "#dedede", "select_fg": "#111111", "stripe": "#f3f3f3",
-        "warn": "#333333", "good": "#555555", "side_bg": "#e8e8e8", "side_fg": "#222222",
-        "side_active": "#d0d0d0",
+        "bg": "#f5f7fb", "surface": "#ffffff", "card": "#ffffff", "input": "#ffffff",
+        "fg": "#172033", "muted": "#788397", "border": "#e4e9f1", "accent": "#456de0",
+        "accent_fg": "#ffffff", "select_bg": "#eaf0ff", "select_fg": "#2446a8", "stripe": "#f7f9fc",
+        "warn": "#e28a43", "good": "#20a879", "side_bg": "#ffffff", "side_fg": "#354158",
+        "side_active": "#eaf0ff",
     },
     "dark": {
-        "bg": "#171717", "surface": "#222222", "card": "#2b2b2b", "input": "#242424",
-        "fg": "#f0f0f0", "muted": "#aaaaaa", "border": "#4a4a4a", "accent": "#eeeeee",
-        "accent_fg": "#111111", "select_bg": "#4a4a4a", "select_fg": "#ffffff", "stripe": "#252525",
-        "warn": "#f0f0f0", "good": "#cccccc", "side_bg": "#202020", "side_fg": "#eeeeee",
-        "side_active": "#444444",
+        "bg": "#111827", "surface": "#182235", "card": "#1d2a3e", "input": "#172235",
+        "fg": "#edf2fb", "muted": "#a5b1c4", "border": "#30415a", "accent": "#83a5ff",
+        "accent_fg": "#101827", "select_bg": "#263b60", "select_fg": "#f4f7ff", "stripe": "#202d42",
+        "warn": "#f1ad6b", "good": "#56d6a5", "side_bg": "#121d2e", "side_fg": "#d9e2f1",
+        "side_active": "#263b60",
     },
 }
 
