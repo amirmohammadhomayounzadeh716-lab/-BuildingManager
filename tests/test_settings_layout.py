@@ -22,6 +22,13 @@ class SettingsLayoutRegressionTests(unittest.TestCase):
         self.assertIn("shortcut_outer = ttk.Frame(tabs[4])", self.source)
         self.assertNotIn("tabs[5]", self.source)
 
+    def test_in_app_help_is_replaced_with_online_guide(self):
+        self.assertNotIn("def page_help(", self.source)
+        self.assertIn("def open_online_guide(self):", self.source)
+        self.assertIn("guide.html", self.source)
+        self.assertIn("command=self.open_online_guide", self.source)
+        self.assertNotIn('self.show("help")', self.source)
+
     def test_ai_settings_and_api_fields_are_removed(self):
         for obsolete in (
             "ai_enabled_var",
