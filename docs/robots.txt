@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://amirmohammadhomayounzadeh716-lab.github.io/-BuildingManager/sitemap.xml
