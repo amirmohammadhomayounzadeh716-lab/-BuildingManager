@@ -503,30 +503,54 @@ class App(tk.Tk, ReportsMixin):
         for child in self.winfo_children():
             if not isinstance(child, tk.Menu):
                 child.destroy()
-        top = ttk.Frame(self, style="TFrame")
-        top.pack(side="top", fill="x", padx=12, pady=(10, 4))
-        ttk.Label(top, text=self.db.get("building_name"), style="Bold.TLabel").pack(side="right" if i18n.rtl else "left", padx=8)
+
+        # نوار بالایی؛ عنوان صفحه و دسترسی سریع به راهنمای آنلاین
+        top = ttk.Frame(self, style="TFrame", padding=(18, 10))
+        top.pack(side="top", fill="x")
+        ttk.Label(top, text=self.db.get("building_name"), style="Header.TLabel").pack(
+            side=side_start(), padx=8
+        )
+        ttk.Button(top, text=T("راهنمای آنلاین"), command=self.open_online_guide).pack(
+            side=side_end(), padx=4
+        )
+        ttk.Button(top, text=T("گزارش خطاها"), command=self.show_error_log).pack(
+            side=side_end(), padx=4
+        )
+
+        body = ttk.Frame(self, style="TFrame")
+        body.pack(side="top", fill="both", expand=True)
+        sidebar = ttk.Frame(body, style="Side.TFrame", padding=(10, 14))
+        sidebar.pack(side=side_start(), fill="y")
+        sidebar.configure(width=205)
+        sidebar.pack_propagate(False)
+        brand = ttk.Frame(sidebar, style="Side.TFrame")
+        brand.pack(fill="x", pady=(2, 20))
+        ttk.Label(brand, text="◆", style="SideTitle.TLabel").pack(side=side_start(), padx=(4, 8))
+        ttk.Label(brand, text="BuildingManager", style="SideTitle.TLabel").pack(side=side_start())
+
         self.nav = {}
-        nav_row = ttk.Frame(self, style="TFrame")
-        nav_row.pack(side="top", fill="x", padx=12, pady=(2, 8))
         for key, label in NAV:
-            button = ttk.Button(nav_row, text=T(label), style="Nav.TButton", command=lambda k=key: self.show(k))
-            button.pack(side="right" if i18n.rtl else "left", padx=3, pady=2)
+            button = ttk.Button(
+                sidebar, text="  " + T(label), style="Nav.TButton",
+                command=lambda k=key: self.show(k)
+            )
+            button.pack(fill="x", padx=2, pady=3)
             self.nav[key] = button
-        # محتوای صفحات معمولی اسکرول سراسری ندارد؛ صفحه‌ی خانه در render
-        # یک اسکرول موقت و مستقل می‌گیرد که با خروج از خانه کاملاً حذف می‌شود.
-        self.content = ttk.Frame(self, style="TFrame")
-        self.content.pack(side="top", fill="both", expand=True)
+
+        ttk.Frame(sidebar, style="Side.TFrame").pack(fill="both", expand=True)
+        ttk.Button(
+            sidebar, text=T("راهنمای آنلاین"), style="Nav.TButton",
+            command=self.open_online_guide
+        ).pack(fill="x", padx=2, pady=(8, 2))
+
+        self.content = ttk.Frame(body, style="TFrame")
+        self.content.pack(side=side_end(), fill="both", expand=True)
 
         # ویل موس فقط به نزدیک‌ترین کنترل اسکرول‌پذیرِ زیر نشانگر متصل می‌شود.
-        # اگر زیر نشانگر اسکرولی وجود نداشته باشد، هیچ بخشی حرکت نمی‌کند.
-        # bind_all بدون add="+" اتصال قبلی همین رویداد را جایگزین می‌کند؛
-        # بنابراین با بازسازی پوسته، callbackهای تکراری روی هم انباشته نمی‌شوند.
         self.bind_all("<MouseWheel>", self._scroll_under_pointer)
         self.bind_all("<Button-4>", self._scroll_under_pointer)
         self.bind_all("<Button-5>", self._scroll_under_pointer)
 
-    
     def _scroll_under_pointer(self, event):
         """ویل موس را فقط به نزدیک‌ترین کنترل اسکرول‌پذیر زیر نشانگر می‌فرستد."""
         try:
@@ -828,7 +852,7 @@ class App(tk.Tk, ReportsMixin):
     #  صفحه‌ی اصلی
     # ------------------------------------------------------------------
     def page_dashboard(self, parent):
-        self.page_title(parent, self.db.get("building_name"))
+        self.page_title(parent, T("داشبورد مالی"))
         bar = self.toolbar(parent)
         year_var = tk.IntVar(value=self.year)
 
@@ -846,44 +870,116 @@ class App(tk.Tk, ReportsMixin):
         spin.pack(side=side_start(), padx=4)
         spin.bind("<Return>", apply_year)
         self.tool_button(bar, "گزارش مالی سالانه PDF", self.pdf_annual_report)
-        self.tool_button(bar, "گزارش مالی چندماهه PDF", self.pdf_multi_month_report)
         self.tool_button(bar, "خروجی Excel سالانه", self.excel_annual)
-        self.tool_button(bar, "دسته‌بندی‌ها", self.manage_categories)
 
         counts, acc = self.db.unit_counts(), self.db.accounts()
         balance = self.db.current_balances()
+        flows = [self.db.flow(self.year, m) for m in range(1, 13)]
+        collected = sum(f[0] + f[1] + f[4] + f[5] for f in flows)
+        expenses = sum(f[2] + f[3] for f in flows)
         cards = ttk.Frame(parent)
-        cards.pack(fill="x", padx=14, pady=(8, 0))
-        items = [(T("واحدها"), str(counts["units"]), "Value"), (T("مالکان"), str(counts["owners"]), "Value"),
-                 (T("مستأجران"), str(counts["tenants"]), "Value"),
-                 (T("موجودی فعلی {}", acc["names"][0]), f"{money(balance[0])} {T('تومان')}",
-                  "ValueWarn" if balance[0] < 0 else "Value")]
-        if acc["multi"]:
-            items.append((T("موجودی فعلی {}", acc["names"][1]), f"{money(balance[1])} {T('تومان')}",
-                          "ValueWarn" if balance[1] < 0 else "Value"))
+        cards.pack(fill="x", padx=12, pady=(8, 2))
+        items = [
+            (T("واحدها"), str(counts["units"]), "Value"),
+            (T("مالکان"), str(counts["owners"]), "Value"),
+            (T("مستأجران"), str(counts["tenants"]), "Value"),
+            (T("دریافتی سال"), f"{money(collected)} {T('تومان')}", "ValueGood"),
+            (T("هزینه سال"), f"{money(expenses)} {T('تومان')}", "ValueWarn"),
+            (T("موجودی فعلی {}" , acc["names"][0]), f"{money(balance[0])} {T('تومان')}",
+             "ValueWarn" if balance[0] < 0 else "Value"),
+        ]
         for col, (title, value, tone) in enumerate(items):
-            self.stat_card(cards, title, value, 0, col, tone)
+            self.stat_card(cards, title, value, col // 3, col % 3, tone)
 
-        ttk.Label(parent, text=T("ماه‌های سال"), style="Header.TLabel").pack(fill="x", padx=22, pady=(18, 4),
-                                                                              anchor=text_anchor())
-        grid = ttk.Frame(parent)
-        grid.pack(fill="both", expand=True, padx=14, pady=4)
-        for index, (season, first) in enumerate(SEASONS):
-            col = 3 - index if i18n.rtl else index
-            box = ttk.LabelFrame(grid, text=T(season))
-            box.grid(row=0, column=col, sticky="nsew", padx=6, pady=6)
-            grid.columnconfigure(col, weight=1)
-            for offset in range(3):
-                m = first + offset + 1
-                f = self.db.flow(self.year, m)
-                card = ttk.Frame(box, style="Card.TFrame", padding=8)
-                card.pack(fill="x", padx=6, pady=5)
-                ttk.Button(card, text=f"{month_name(m)} {self.year}", command=lambda mm=m: self.open_month(mm)
-                           ).pack(fill="x")
-                for label, value in ((T("کل شارژ"), self.db.total_assessed(KIND_CHARGE, self.year, m)),
-                                     (T("دریافتی"), f[0] + f[1]), (T("درآمد متفرقه"), f[4] + f[5]),
-                                     (T("هزینه"), f[2] + f[3])):
-                    ttk.Label(card, text=f"{label}: {money(value)}", style="CardText.TLabel").pack(anchor=text_anchor(), pady=1)
+        charts = ttk.Frame(parent)
+        charts.pack(fill="both", expand=True, padx=12, pady=(4, 8))
+        charts.columnconfigure(0, weight=1, uniform="dashboard_chart")
+        charts.columnconfigure(1, weight=1, uniform="dashboard_chart")
+        charts.rowconfigure(0, weight=1)
+
+        income_card = ttk.Frame(charts, style="Card.TFrame", padding=10)
+        income_card.grid(row=0, column=0, sticky="nsew", padx=5, pady=5)
+        ttk.Label(income_card, text=T("روند دریافتی ماهانه"), style="CardTitle.TLabel").pack(
+            anchor=text_anchor(), padx=4
+        )
+        income_canvas = tk.Canvas(
+            income_card, height=205, bg=self.colors["card"], highlightthickness=0
+        )
+        income_canvas.pack(fill="both", expand=True, pady=(5, 0))
+
+        expense_card = ttk.Frame(charts, style="Card.TFrame", padding=10)
+        expense_card.grid(row=0, column=1, sticky="nsew", padx=5, pady=5)
+        ttk.Label(expense_card, text=T("مقایسه درآمد و هزینه"), style="CardTitle.TLabel").pack(
+            anchor=text_anchor(), padx=4
+        )
+        expense_canvas = tk.Canvas(
+            expense_card, height=205, bg=self.colors["card"], highlightthickness=0
+        )
+        expense_canvas.pack(fill="both", expand=True, pady=(5, 0))
+
+        def draw_charts(_event=None):
+            c = self.colors
+            width = max(income_canvas.winfo_width(), 240)
+            height = max(income_canvas.winfo_height(), 180)
+            income_canvas.delete("all")
+            values = [f[0] + f[1] + f[4] + f[5] for f in flows]
+            maximum = max(values + [1])
+            left, right, top, bottom = 38, width - 12, 12, height - 27
+            income_canvas.create_line(left, bottom, right, bottom, fill=c["border"])
+            points = []
+            for index, value in enumerate(values):
+                x = left + index * (right - left) / 11
+                y = bottom - (value / maximum) * (bottom - top)
+                points.extend((x, y))
+                income_canvas.create_text(x, height - 12, text=str(index + 1), fill=c["muted"], font=(self.font_family, 7))
+            if len(points) >= 4:
+                income_canvas.create_line(*points, fill=c["accent"], width=3, smooth=True)
+                for index in range(0, len(points), 2):
+                    income_canvas.create_oval(points[index]-3, points[index+1]-3, points[index]+3, points[index+1]+3,
+                                              fill=c["accent"], outline=c["card"])
+
+            width2 = max(expense_canvas.winfo_width(), 240)
+            height2 = max(expense_canvas.winfo_height(), 180)
+            expense_canvas.delete("all")
+            expenses_by_month = [f[2] + f[3] for f in flows]
+            income_by_month = [f[0] + f[1] + f[4] + f[5] for f in flows]
+            max_value = max(income_by_month + expenses_by_month + [1])
+            bottom2, top2 = height2 - 27, 12
+            expense_canvas.create_line(20, bottom2, width2 - 10, bottom2, fill=c["border"])
+            step = (width2 - 38) / 12
+            barw = max(4, min(12, step * .27))
+            for index, (inc, exp) in enumerate(zip(income_by_month, expenses_by_month)):
+                x = 22 + index * step
+                ih = (inc / max_value) * (bottom2 - top2)
+                eh = (exp / max_value) * (bottom2 - top2)
+                expense_canvas.create_rectangle(x, bottom2-ih, x+barw, bottom2, fill=c["good"], outline="")
+                expense_canvas.create_rectangle(x+barw+2, bottom2-eh, x+barw*2+2, bottom2, fill=c["warn"], outline="")
+                expense_canvas.create_text(x+barw, height2-12, text=str(index+1), fill=c["muted"], font=(self.font_family, 7))
+        income_canvas.bind("<Configure>", draw_charts)
+        expense_canvas.bind("<Configure>", draw_charts)
+        self.after_idle(draw_charts)
+
+        ttk.Label(parent, text=T("عملکرد ماهانه"), style="Header.TLabel").pack(
+            fill="x", padx=18, pady=(5, 2), anchor=text_anchor()
+        )
+        table_wrap = ttk.Frame(parent)
+        table_wrap.pack(fill="x", padx=14, pady=(0, 10))
+        table = ttk.Treeview(
+            table_wrap, columns=("month", "income", "expense", "net"),
+            show="headings", height=4
+        )
+        for key, label in (
+            ("month", T("ماه")), ("income", T("دریافتی")),
+            ("expense", T("هزینه")), ("net", T("مانده"))
+        ):
+            table.heading(key, text=label)
+            table.column(key, width=130, anchor="center")
+        table.pack(fill="x")
+        for index, f in enumerate(flows, start=1):
+            income, expense = f[0] + f[1] + f[4] + f[5], f[2] + f[3]
+            table.insert("", "end", values=(
+                month_name(index), money(income), money(expense), money(income-expense)
+            ))
 
     def open_month(self, month):
         self.month = month
