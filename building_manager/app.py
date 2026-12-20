@@ -1,10 +1,6 @@
 from .reports import *
 from pathlib import Path
 import sys
-from .ai_secrets import load_api_key, save_api_key, load_voice_api_key, save_voice_api_key
-import threading
-from .ai_provider import request_ai
-from .ai_chat import AIChatWindow
 from .shortcuts import (
     DEFAULT_SHORTCUTS, DEFAULT_CLIPBOARD_ACTIONS, SHORTCUT_LABELS,
     SHORTCUT_ORDER, event_to_shortcut, load_shortcuts,
@@ -22,13 +18,9 @@ class App(tk.Tk, ReportsMixin):
                 self.iconbitmap(default=str(icon_path))
         except (OSError, tk.TclError):
             pass
-        # Load the optional API credential from per-user protected storage.
-        self._ai_api_key = load_api_key()
-        self._ai_voice_api_key = load_voice_api_key()
         self.db = Database()
         self._shortcuts = load_shortcuts(self.db.get("keyboard_shortcuts", ""))
         self._install_clipboard_shortcuts()
-        self._ai_chat_window = None
         i18n.set_language(self.db.get("language"))
         self.year, self.month = current_shamsi_year(), current_shamsi_month()
         self.page, self.tab = "dashboard", "summary"
@@ -399,11 +391,20 @@ class App(tk.Tk, ReportsMixin):
     #  ظاهر و چیدمان کلی
     # ------------------------------------------------------------------
     def _pick_font(self):
-        available = set(tkfont.families(self))
-        for name in ("Vazirmatn", "Tahoma", "Segoe UI", "DejaVu Sans", "Arial"):
-            if name in available:
-                return name
-        return "Helvetica"
+        """Choose an installed Persian-capable UI font with a stable Windows fallback."""
+        try:
+            available = {name.casefold(): name for name in tkfont.families(self)}
+        except tk.TclError:
+            available = {}
+        for candidate in (
+            "Vazirmatn", "IRANSansX", "IRANSans", "Segoe UI Variable",
+            "Segoe UI", "Tahoma", "Noto Sans Arabic", "Arial", "DejaVu Sans",
+        ):
+            match = available.get(candidate.casefold())
+            if match:
+                return match
+        # Tahoma is present on supported Windows versions and covers Persian glyphs.
+        return "Tahoma"
 
     def reload_preferences(self, first=False):
         """زبان، تم و اندازه‌ی قلم را از تنظیمات می‌خواند و کل پنجره را دوباره می‌سازد."""
@@ -505,11 +506,6 @@ class App(tk.Tk, ReportsMixin):
         top = ttk.Frame(self, style="TFrame")
         top.pack(side="top", fill="x", padx=12, pady=(10, 4))
         ttk.Label(top, text=self.db.get("building_name"), style="Bold.TLabel").pack(side="right" if i18n.rtl else "left", padx=8)
-        if self.db.get("ai_enabled", "0") == "1":
-            ttk.Button(
-                top, text=T("هوش مصنوعی"), width=16, style="Accent.TButton",
-                command=self.open_ai_chat,
-            ).pack(side="left" if i18n.rtl else "right", padx=8)
         self.nav = {}
         nav_row = ttk.Frame(self, style="TFrame")
         nav_row.pack(side="top", fill="x", padx=12, pady=(2, 8))
@@ -1713,33 +1709,15 @@ class App(tk.Tk, ReportsMixin):
             pass
 
     # ------------------------------------------------------------------
-    #  دستیار هوش مصنوعی
-    # ------------------------------------------------------------------
-    def open_ai_chat(self):
-        if self.db.get("ai_enabled", "0") != "1":
-            return
-        current = getattr(self, "_ai_chat_window", None)
-        try:
-            if current is not None and current.window.winfo_exists():
-                current.window.deiconify()
-                current.window.lift()
-                current.window.focus_force()
-                return
-        except tk.TclError:
-            self._ai_chat_window = None
-        self._ai_chat_window = AIChatWindow(self)
-
-    # ------------------------------------------------------------------
     #  تنظیمات
     # ------------------------------------------------------------------
     def page_settings(self, parent):
         self.page_title(parent, T("تنظیمات پیشرفته ساختمان"))
         notebook = ttk.Notebook(parent)
         notebook.pack(fill="both", expand=True, padx=20, pady=10)
-        tabs = [ttk.Frame(notebook) for _ in range(6)]
-        labels = ["اطلاعات ساختمان", "تنظیمات ظاهری", "تنظیمات منطقی", "تنظیمات PDF و Excel", "هوش مصنوعی", "کلیدهای میانبر"]
+        tabs = [ttk.Frame(notebook) for _ in range(5)]
+        labels = ["اطلاعات ساختمان", "تنظیمات ظاهری", "تنظیمات منطقی", "تنظیمات PDF و Excel", "کلیدهای میانبر"]
         order = list(zip(tabs, labels))
-        # ترتیب زبانه‌ها ثابت است؛ تنظیمات PDF و Excel پیش از زبانه‌ی دستیار هوش مصنوعی قرار دارد.
         for frame, label in order:
             notebook.add(frame, text=T(label))
         db, rtl = self.db, i18n.rtl
@@ -1822,138 +1800,9 @@ class App(tk.Tk, ReportsMixin):
                                               ("نام کارت دوم (در خروجی PDF)", "account2_pdf")], 1):
             acc_vars[key] = tk.StringVar(value=db.get(key))
             row(box, index, label, ttk.Entry(box, textvariable=acc_vars[key], width=38, justify="right" if rtl else "left"))
-        # --- Optional AI assistant settings ---
-        ai_enabled_var = tk.StringVar(value=db.get("ai_enabled", "0"))
-        ai_provider_var = tk.StringVar(value=db.get("ai_provider", "api"))
-        ai_endpoint_var = tk.StringVar(value=db.get("ai_endpoint", "https://api.openai.com/v1"))
-        ai_model_var = tk.StringVar(value=db.get("ai_model", "gpt-4o-mini"))
-        ai_key_var = tk.StringVar(value=getattr(self, "_ai_api_key", ""))
-        ai_voice_enabled_var = tk.StringVar(value=db.get("ai_voice_enabled", "0"))
-        ai_voice_endpoint_var = tk.StringVar(value=db.get("ai_voice_endpoint", "https://api.openai.com/v1"))
-        ai_voice_key_var = tk.StringVar(value=getattr(self, "_ai_voice_api_key", ""))
-        ai_stt_model_var = tk.StringVar(value=db.get("ai_stt_model", "whisper-1"))
-        ai_tts_model_var = tk.StringVar(value=db.get("ai_tts_model", "tts-1"))
-        ai_tts_voice_var = tk.StringVar(value=db.get("ai_tts_voice", "alloy"))
-        ai_memory_enabled_var = tk.StringVar(value=db.get("ai_memory_enabled", "0"))
-        ai_box = group(tabs[4], "اتصال اختیاری به سرویس هوش مصنوعی")
-        row(ai_box, 0, "فعال بودن دستیار (1=فعال، 0=خاموش)", ttk.Combobox(
-            ai_box, textvariable=ai_enabled_var, values=["0", "1"],
-            state="readonly", width=35))
-        row(ai_box, 1, "ارائه‌دهنده مدل", ttk.Combobox(
-            ai_box, textvariable=ai_provider_var,
-            values=["api", "local", "openai", "anthropic", "gemini", "openai_compatible", "openrouter", "deepseek", "groq"],
-            state="readonly", width=35))
-        row(ai_box, 2, "آدرس سرویس (Endpoint)", ttk.Entry(
-            ai_box, textvariable=ai_endpoint_var, width=48))
-        row(ai_box, 3, "نام مدل (Model)", ttk.Entry(
-            ai_box, textvariable=ai_model_var, width=38))
-        row(ai_box, 4, "کلید API", ttk.Entry(
-            ai_box, textvariable=ai_key_var, width=38, show="*"))
-        row(ai_box, 5, "فعال بودن مکالمه صوتی (1=فعال)", ttk.Combobox(
-            ai_box, textvariable=ai_voice_enabled_var, values=["0", "1"],
-            state="readonly", width=35))
-        row(ai_box, 6, "آدرس سرویس صوتی (OpenAI-compatible)", ttk.Entry(
-            ai_box, textvariable=ai_voice_endpoint_var, width=48))
-        row(ai_box, 10, "کلید API صوتی", ttk.Entry(
-            ai_box, textvariable=ai_voice_key_var, width=38, show="*"))
-        row(ai_box, 7, "مدل تبدیل گفتار به متن", ttk.Entry(
-            ai_box, textvariable=ai_stt_model_var, width=38))
-        row(ai_box, 8, "مدل تولید پاسخ صوتی", ttk.Entry(
-            ai_box, textvariable=ai_tts_model_var, width=38))
-        row(ai_box, 9, "صدای خروجی (Voice)", ttk.Entry(
-            ai_box, textvariable=ai_tts_voice_var, width=38))
-        memory_box = group(tabs[4], "حافظه بلندمدت قابل مدیریت")
-        ai_memory_text = tk.Text(memory_box, height=5, wrap="word")
-        ai_memory_text.insert("1.0", db.get("ai_memory_text", ""))
-        row(memory_box, 0, "فعال بودن حافظه (1=فعال)", ttk.Combobox(
-            memory_box, textvariable=ai_memory_enabled_var, values=["0", "1"],
-            state="readonly", width=35))
-        memory_box.grid_columnconfigure(0, weight=1)
-        memory_box.grid_columnconfigure(1, weight=1)
-        ttk.Label(
-            memory_box,
-            text=T("یادداشت‌ها و ترجیحات ماندگار که با فعال بودن حافظه به مدل فرستاده می‌شوند:"),
-        ).grid(row=1, column=0, columnspan=2, sticky=text_anchor(), padx=12, pady=(8, 2))
-        ai_memory_text.grid(row=2, column=0, columnspan=2, sticky="nsew", padx=12, pady=(0, 10))
-        disclaimer = "\n".join((
-            T("مدل محلی باید API سازگار با OpenAI ارائه کند؛ نمونه Ollama: {}.", "http://127.0.0.1:11434/v1"),
-            T("کلید API خارج از پایگاه داده و به‌صورت محافظت‌شده برای همین کاربر ذخیره می‌شود."),
-            T("هنگام استفاده از عامل اجرایی، متن درخواست و اطلاعاتی از پایگاه داده که برای انجام عملیات لازم است، به سرویس هوش مصنوعی انتخاب‌شده ارسال می‌شود؛ از ارسال اطلاعات حساس خودداری کنید و پیش از هر تغییر آن را بررسی کنید."),
-            T("تاریخچه گفت‌وگوها و داده‌های اصلی برنامه به‌صورت محلی در SQLite ذخیره می‌شوند."),
-            T("برای مکالمه صوتی، میکروفون و خروجی صدا به بسته‌های اختیاری numpy و sounddevice نیاز دارند؛ تبدیل گفتار و تولید صدا از سرویس صوتی جداگانه استفاده می‌کنند."),
-            T("حافظه بلندمدت اختیاری است؛ فقط متن واردشده در کادر حافظه ذخیره و در صورت فعال بودن برای مدل ارسال می‌شود. کلیدهای API در حافظه ذخیره نمی‌شوند."),
-        ))
-        ttk.Label(
-            tabs[4], text=T(disclaimer), wraplength=850,
-            justify="right" if rtl else "left",
-        ).pack(anchor="e" if rtl else "w", padx=24, pady=8)
-
-        ai_test_status = ttk.Label(
-            tabs[4], text=T("برای نمایش دستیار، آن را فعال و تنظیمات را ذخیره کنید."),
-            style="Muted.TLabel",
-        )
-        ai_test_status.pack(anchor="e" if rtl else "w", padx=24, pady=(8, 4))
-
-        def test_ai_connection():
-            if getattr(self, "_ai_test_busy", False):
-                return
-            provider = ai_provider_var.get()
-            endpoint = ai_endpoint_var.get().strip()
-            model = ai_model_var.get().strip()
-            api_key = ai_key_var.get().strip()
-            if not endpoint or not model:
-                return self.warn("آدرس سرویس و نام مدل را وارد کنید.")
-            self._ai_test_busy = True
-            test_button.configure(state="disabled")
-            ai_test_status.configure(text=T("در حال آزمایش اتصال..."))
-
-            def worker():
-                answer = None
-                error = None
-                try:
-                    answer = request_ai(
-                        "Reply with exactly: CONNECTION_OK",
-                        provider, endpoint, model, api_key, messages=None,
-                    )
-                except Exception as exc:
-                    error = str(exc)
-
-                def finish():
-                    self._ai_test_busy = False
-                    try:
-                        if not ai_test_status.winfo_exists():
-                            return
-                        test_button.configure(state="normal")
-                        if error is None:
-                            ai_test_status.configure(text=T("اتصال موفق بود."))
-                            messagebox.showinfo(
-                                T("آزمایش اتصال"), answer, parent=self,
-                            )
-                        else:
-                            ai_test_status.configure(
-                                text=T("ارتباط با سرویس ناموفق بود.")
-                            )
-                            messagebox.showerror(
-                                T("خطا"), error, parent=self,
-                            )
-                    except tk.TclError:
-                        pass
-
-                try:
-                    self.after(0, finish)
-                except tk.TclError:
-                    pass
-
-            threading.Thread(target=worker, daemon=True).start()
-
-        test_button = ttk.Button(
-            tabs[4], text=T("آزمایش اتصال"), command=test_ai_connection,
-        )
-        test_button.pack(anchor="e" if rtl else "w", padx=24, pady=8)
-
         # --- کلیدهای میانبر قابل تنظیم ---
         shortcut_values = load_shortcuts(db.get("keyboard_shortcuts", ""))
-        shortcut_outer = ttk.Frame(tabs[5])
+        shortcut_outer = ttk.Frame(tabs[4])
         shortcut_outer.pack(fill="both", expand=True, padx=8, pady=8)
         shortcut_canvas = tk.Canvas(shortcut_outer, highlightthickness=0, bd=0,
                                     background=self.colors.get("bg", "#f2f2f2"))
@@ -2120,16 +1969,6 @@ class App(tk.Tk, ReportsMixin):
             if values["account1_pdf"] == values["account2_pdf"]:
                 return self.error("نام نمایشی دو حساب در گزارش‌ها نباید یکسان باشد.")
             values.update({key: var.get() for key, var in export_sort_vars.items()})
-            # Keep the API key out of SQLite; persist it in per-user protected storage.
-            new_ai_api_key = ai_key_var.get().strip()
-            new_ai_voice_api_key = ai_voice_key_var.get().strip()
-            try:
-                save_api_key(new_ai_api_key)
-                save_voice_api_key(new_ai_voice_api_key)
-            except Exception as exc:
-                return self.error("ذخیره کلیدهای API انجام نشد: {}", exc)
-            self._ai_api_key = new_ai_api_key
-            self._ai_voice_api_key = new_ai_voice_api_key
             values.update({
                 "initial_export_balance": initial1, "initial_saman_balance": initial2,
                 "font_size": next((k for k, l in fonts if l == font_var.get()), "normal"),
@@ -2138,25 +1977,7 @@ class App(tk.Tk, ReportsMixin):
                 "multi_account_enabled": next((k for k, l in multi_opts if l == multi_var.get()), "1"),
                 "inactive_unit_charge_policy": next(
                     (k for k, label in inactive_policy_opts if label == inactive_policy_var.get()), "next_month"),
-                "ai_enabled": "1" if ai_enabled_var.get() == "1" else "0",
-                "ai_provider": ai_provider_var.get() if ai_provider_var.get() in ("api", "local", "openai", "anthropic", "gemini", "openai_compatible", "openrouter", "deepseek", "groq") else "api",
-                "ai_endpoint": ai_endpoint_var.get().strip(),
-                "ai_model": ai_model_var.get().strip(),
-                "ai_voice_enabled": "1" if ai_voice_enabled_var.get() == "1" else "0",
-                "ai_voice_endpoint": ai_voice_endpoint_var.get().strip(),
-                "ai_stt_model": ai_stt_model_var.get().strip() or "whisper-1",
-                "ai_tts_model": ai_tts_model_var.get().strip() or "tts-1",
-                "ai_tts_voice": ai_tts_voice_var.get().strip() or "alloy",
-                "ai_memory_enabled": "1" if ai_memory_enabled_var.get() == "1" else "0",
-                "ai_memory_text": ai_memory_text.get("1.0", "end-1c").strip()[:8000],
-                "ai_api_key": "",
             })
-            current_chat = getattr(self, "_ai_chat_window", None)
-            if current_chat is not None:
-                try:
-                    current_chat.close()
-                except tk.TclError:
-                    self._ai_chat_window = None
             db.set_many(values)
             self.reload_preferences()
             self.page = "dashboard"
@@ -2206,12 +2027,6 @@ class App(tk.Tk, ReportsMixin):
         self.info("پشتیبان با موفقیت بازیابی شد.")
 
     def on_close(self):
-        current_chat = getattr(self, "_ai_chat_window", None)
-        if current_chat is not None:
-            try:
-                current_chat.close()
-            except tk.TclError:
-                pass
         try:
             self.db.auto_backup()
         except ValueError as exc:
