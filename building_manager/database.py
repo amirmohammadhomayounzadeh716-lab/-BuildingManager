@@ -99,21 +99,6 @@ class Database:
             title TEXT NOT NULL, category TEXT DEFAULT 'سایر', amount INTEGER NOT NULL,
             received_at TEXT NOT NULL, source TEXT DEFAULT '', notes TEXT DEFAULT '',
             account INTEGER NOT NULL DEFAULT 1);
-        CREATE TABLE IF NOT EXISTS ai_conversations (
-            id INTEGER PRIMARY KEY,
-            title TEXT NOT NULL DEFAULT 'گفت‌وگوی جدید',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-        CREATE TABLE IF NOT EXISTS ai_messages (
-            id INTEGER PRIMARY KEY,
-            conversation_id INTEGER NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE,
-            role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
-            content TEXT NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-        CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation
-            ON ai_messages(conversation_id, id);
-        CREATE INDEX IF NOT EXISTS idx_ai_conversations_updated
-            ON ai_conversations(updated_at DESC, id DESC);
         CREATE INDEX IF NOT EXISTS idx_payments_ym ON payments(year, month);
         CREATE INDEX IF NOT EXISTS idx_expenses_ym ON expenses(year, month);
         """)
@@ -422,7 +407,6 @@ class Database:
         except sqlite3.Error:
             pass
 
-    # ---------------- تاریخچه‌ی دستیار هوش مصنوعی ----------------
     def ai_list_conversations(self):
         return self.q(
             "SELECT id, title, created_at, updated_at "
