@@ -450,10 +450,10 @@ class App(tk.Tk, ReportsMixin):
         s.configure("Accent.TButton", background=c["accent"], foreground=c["accent_fg"], padding=(9, 4))
         s.map("Accent.TButton", background=[("active", c["side_active"])], foreground=[("active", "#ffffff")])
         s.configure("Nav.TButton", background=c["side_bg"], foreground=c["side_fg"], borderwidth=0,
-                    padding=(11, 8), anchor="center", font=(fam, base + 1))
+                    padding=(11, 8), anchor=("e" if i18n.rtl else "w"), font=(fam, base + 1))
         s.map("Nav.TButton", background=[("active", c["side_active"])], foreground=[("active", "#ffffff")])
         s.configure("NavActive.TButton", background=c["side_active"], foreground="#ffffff", borderwidth=0,
-                    padding=(11, 8), anchor="center", font=(fam, base + 1, "bold"))
+                    padding=(11, 8), anchor=("e" if i18n.rtl else "w"), font=(fam, base + 1, "bold"))
         s.configure("TEntry", fieldbackground=c["input"], foreground=c["fg"], insertcolor=c["fg"], padding=3)
         s.configure("TCombobox", fieldbackground=c["input"], background=c["card"], foreground=c["fg"],
                     arrowcolor=c["fg"], padding=3)
