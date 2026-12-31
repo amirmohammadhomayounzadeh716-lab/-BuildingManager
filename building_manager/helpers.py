@@ -432,7 +432,9 @@ def register_pdf_font(ui_font_family=None):
         if not family_key:
             return False
 
-        lang_tag = "fa" if i18n.lang == "fa" else "default"
+        # Import lazily to avoid the helpers <-> i18n circular import.
+        from . import i18n as _i18n
+        lang_tag = "fa" if _i18n.lang == "fa" else "default"
         font_token = re.sub(r"[^A-Za-z0-9]+", "", family) or "UI"
         PDF_FONT = f"BMUI-{font_token}-{lang_tag}"
         PDF_BOLD_FONT = f"{PDF_FONT}-Bold"
