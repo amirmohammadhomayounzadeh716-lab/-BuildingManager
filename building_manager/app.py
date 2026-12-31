@@ -391,20 +391,29 @@ class App(tk.Tk, ReportsMixin):
     #  ظاهر و چیدمان کلی
     # ------------------------------------------------------------------
     def _pick_font(self):
-        """Choose an installed Persian-capable UI font with a stable Windows fallback."""
+        """Use Tk's platform-selected default family; do not force a bundled font."""
         try:
-            available = {name.casefold(): name for name in tkfont.families(self)}
+            return tkfont.nametofont("TkDefaultFont", root=self).actual("family")
         except tk.TclError:
-            available = {}
-        for candidate in (
-            "Vazirmatn", "IRANSansX", "IRANSans", "Segoe UI Variable",
-            "Segoe UI", "Tahoma", "Noto Sans Arabic", "Arial", "DejaVu Sans",
-        ):
-            match = available.get(candidate.casefold())
-            if match:
-                return match
-        # Tahoma is present on supported Windows versions and covers Persian glyphs.
-        return "Tahoma"
+            return ""
+
+    def _font(self, size=None, weight=None):
+        """Return a sized copy of Tk's system-default font without choosing a family."""
+        cache = getattr(self, "_tk_font_cache", None)
+        if cache is None:
+            cache = self._tk_font_cache = {}
+        key = (size, weight)
+        if key not in cache:
+            font = tkfont.nametofont("TkDefaultFont", root=self).copy()
+            options = {}
+            if size is not None:
+                options["size"] = int(size)
+            if weight is not None:
+                options["weight"] = weight
+            if options:
+                font.configure(**options)
+            cache[key] = font
+        return cache[key]
 
     def reload_preferences(self, first=False):
         """زبان، تم و اندازه‌ی قلم را از تنظیمات می‌خواند و کل پنجره را دوباره می‌سازد."""
@@ -424,36 +433,35 @@ class App(tk.Tk, ReportsMixin):
         large = self.db.get("font_size") == "large"
         self.colors = c = dict(PALETTES["dark" if self.db.get("appearance") == "dark" else "light"])
         base = 11 if large else 9
-        fam = self.font_family
         s = self.style
         self.configure(bg=c["bg"])
-        s.configure(".", background=c["bg"], foreground=c["fg"], font=(fam, base), bordercolor=c["border"],
+        s.configure(".", background=c["bg"], foreground=c["fg"], font=self._font(base), bordercolor=c["border"],
                     lightcolor=c["border"], darkcolor=c["border"], troughcolor=c["bg"], focuscolor=c["accent"])
         s.configure("TFrame", background=c["bg"])
         s.configure("Card.TFrame", background=c["card"], relief="solid", borderwidth=1)
         s.configure("Side.TFrame", background=c["side_bg"])
         s.configure("TLabel", background=c["bg"], foreground=c["fg"])
-        s.configure("Bold.TLabel", font=(fam, base, "bold"))
-        s.configure("Header.TLabel", font=(fam, base + 7, "bold"))
-        s.configure("Footer.TLabel", foreground=c["muted"], font=(fam, base, "bold"))
+        s.configure("Bold.TLabel", font=self._font(base, "bold"))
+        s.configure("Header.TLabel", font=self._font(base + 7, "bold"))
+        s.configure("Footer.TLabel", foreground=c["muted"], font=self._font(base, "bold"))
         s.configure("Muted.TLabel", foreground=c["muted"])
         s.configure("CardTitle.TLabel", background=c["card"], foreground=c["muted"])
-        s.configure("Value.TLabel", background=c["card"], foreground=c["fg"], font=(fam, base + 3, "bold"))
-        s.configure("ValueWarn.TLabel", background=c["card"], foreground=c["warn"], font=(fam, base + 3, "bold"))
-        s.configure("ValueGood.TLabel", background=c["card"], foreground=c["good"], font=(fam, base + 3, "bold"))
+        s.configure("Value.TLabel", background=c["card"], foreground=c["fg"], font=self._font(base + 3, "bold"))
+        s.configure("ValueWarn.TLabel", background=c["card"], foreground=c["warn"], font=self._font(base + 3, "bold"))
+        s.configure("ValueGood.TLabel", background=c["card"], foreground=c["good"], font=self._font(base + 3, "bold"))
         s.configure("CardText.TLabel", background=c["card"], foreground=c["fg"])
-        s.configure("SideTitle.TLabel", background=c["side_bg"], foreground=c["side_fg"], font=(fam, base + 3, "bold"))
-        s.configure("SideSub.TLabel", background=c["side_bg"], foreground=c["side_fg"], font=(fam, base - 1))
+        s.configure("SideTitle.TLabel", background=c["side_bg"], foreground=c["side_fg"], font=self._font(base + 3, "bold"))
+        s.configure("SideSub.TLabel", background=c["side_bg"], foreground=c["side_fg"], font=self._font(base - 1))
         s.configure("TButton", background=c["card"], foreground=c["fg"], padding=(8, 4), borderwidth=1)
         s.map("TButton", background=[("active", c["select_bg"]), ("pressed", c["select_bg"])],
               foreground=[("disabled", c["muted"])])
         s.configure("Accent.TButton", background=c["accent"], foreground=c["accent_fg"], padding=(9, 4))
         s.map("Accent.TButton", background=[("active", c["side_active"])], foreground=[("active", "#ffffff")])
         s.configure("Nav.TButton", background=c["side_bg"], foreground=c["side_fg"], borderwidth=0,
-                    padding=(11, 8), anchor=("e" if i18n.rtl else "w"), font=(fam, base + 1))
+                    padding=(11, 8), anchor=("e" if i18n.rtl else "w"), font=self._font(base + 1))
         s.map("Nav.TButton", background=[("active", c["side_active"])], foreground=[("active", "#ffffff")])
         s.configure("NavActive.TButton", background=c["side_active"], foreground="#ffffff", borderwidth=0,
-                    padding=(11, 8), anchor=("e" if i18n.rtl else "w"), font=(fam, base + 1, "bold"))
+                    padding=(11, 8), anchor=("e" if i18n.rtl else "w"), font=self._font(base + 1, "bold"))
         s.configure("TEntry", fieldbackground=c["input"], foreground=c["fg"], insertcolor=c["fg"], padding=3)
         s.configure("TCombobox", fieldbackground=c["input"], background=c["card"], foreground=c["fg"],
                     arrowcolor=c["fg"], padding=3)
@@ -463,14 +471,14 @@ class App(tk.Tk, ReportsMixin):
         s.configure("TCheckbutton", background=c["bg"], foreground=c["fg"])
         s.configure("TRadiobutton", background=c["bg"], foreground=c["fg"])
         s.configure("TLabelframe", background=c["bg"], bordercolor=c["border"])
-        s.configure("TLabelframe.Label", background=c["bg"], foreground=c["fg"], font=(fam, base, "bold"))
+        s.configure("TLabelframe.Label", background=c["bg"], foreground=c["fg"], font=self._font(base, "bold"))
         s.configure("TNotebook", background=c["bg"], bordercolor=c["border"])
         s.configure("TNotebook.Tab", background=c["card"], foreground=c["fg"], padding=(11, 6))
         s.map("TNotebook.Tab", background=[("selected", c["surface"]), ("active", c["select_bg"])])
         s.configure("Treeview", background=c["surface"], fieldbackground=c["surface"], foreground=c["fg"],
-                    rowheight=34 if large else 28, font=(fam, base))
+                    rowheight=34 if large else 28, font=self._font(base))
         s.map("Treeview", background=[("selected", c["select_bg"])], foreground=[("selected", c["select_fg"])])
-        s.configure("Treeview.Heading", background=c["card"], foreground=c["fg"], font=(fam, base, "bold"), padding=5)
+        s.configure("Treeview.Heading", background=c["card"], foreground=c["fg"], font=self._font(base, "bold"), padding=5)
         s.map("Treeview.Heading", background=[("active", c["select_bg"])])
         s.configure("TScrollbar", background=c["card"], arrowcolor=c["fg"], troughcolor=c["bg"])
         # لیست بازشوی کمبوباکس‌ها
@@ -478,7 +486,7 @@ class App(tk.Tk, ReportsMixin):
         self.option_add("*TCombobox*Listbox.foreground", c["fg"])
         self.option_add("*TCombobox*Listbox.selectBackground", c["select_bg"])
         self.option_add("*TCombobox*Listbox.selectForeground", c["select_fg"])
-        self.option_add("*TCombobox*Listbox.font", "{%s} %d" % (fam, base))
+        self.option_add("*TCombobox*Listbox.font", str(self._font(base)))
 
     def build_menu(self):
         c = self.colors
@@ -690,7 +698,7 @@ class App(tk.Tk, ReportsMixin):
         win.geometry("850x520")
         frame = ttk.Frame(win)
         frame.pack(fill="both", expand=True, padx=10, pady=10)
-        text = tk.Text(frame, wrap="word", font=(self.font_family, 10))
+        text = tk.Text(frame, wrap="word", font=self._font(10))
         scroll = ttk.Scrollbar(frame, orient="vertical", command=text.yview)
         text.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
@@ -931,7 +939,7 @@ class App(tk.Tk, ReportsMixin):
                 x = left + index * (right - left) / 11
                 y = bottom - (value / maximum) * (bottom - top)
                 points.extend((x, y))
-                income_canvas.create_text(x, height - 12, text=str(index + 1), fill=c["muted"], font=(self.font_family, 7))
+                income_canvas.create_text(x, height - 12, text=str(index + 1), fill=c["muted"], font=self._font(7))
             if len(points) >= 4:
                 income_canvas.create_line(*points, fill=c["accent"], width=3, smooth=True)
                 for index in range(0, len(points), 2):
@@ -954,7 +962,7 @@ class App(tk.Tk, ReportsMixin):
                 eh = (exp / max_value) * (bottom2 - top2)
                 expense_canvas.create_rectangle(x, bottom2-ih, x+barw, bottom2, fill=c["good"], outline="")
                 expense_canvas.create_rectangle(x+barw+2, bottom2-eh, x+barw*2+2, bottom2, fill=c["warn"], outline="")
-                expense_canvas.create_text(x+barw, height2-12, text=str(index+1), fill=c["muted"], font=(self.font_family, 7))
+                expense_canvas.create_text(x+barw, height2-12, text=str(index+1), fill=c["muted"], font=self._font(7))
         income_canvas.bind("<Configure>", draw_charts)
         expense_canvas.bind("<Configure>", draw_charts)
         self.after_idle(draw_charts)
@@ -1646,7 +1654,7 @@ class App(tk.Tk, ReportsMixin):
             body.pack(fill="both", expand=True)
             listbox = tk.Listbox(body, bg=c["input"], fg=c["fg"], selectbackground=c["select_bg"],
                                  selectforeground=c["select_fg"], highlightthickness=1,
-                                 highlightbackground=c["border"], font=(self.font_family, 11), activestyle="none")
+                                 highlightbackground=c["border"], font=self._font(11), activestyle="none")
             scroll = ttk.Scrollbar(body, orient="vertical", command=listbox.yview)
             scroll.pack(side=side_end(), fill="y")
             listbox.pack(side=side_start(), fill="both", expand=True)
