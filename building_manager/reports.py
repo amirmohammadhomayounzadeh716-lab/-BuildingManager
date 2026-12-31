@@ -1,5 +1,21 @@
 from .widgets import *
 
+# ReportLab is loaded lazily by runtime._load_reportlab(). A star import performed
+# before that call cannot copy globals that do not exist yet, so expose the loaded
+# symbols in this module before PdfKit uses them.
+def _load_reports_reportlab():
+    if not _load_reportlab():
+        return False
+    from . import runtime as _runtime
+    for _name in (
+        "rl_colors", "A4", "A5", "landscape", "ParagraphStyle", "pdfmetrics",
+        "TTFont", "Paragraph", "SimpleDocTemplate", "Spacer", "Table",
+        "TableStyle", "KeepTogether", "PageBreak",
+    ):
+        globals()[_name] = getattr(_runtime, _name)
+    return True
+
+
 class PdfKit:
     HEADER_BG = "#dce8f2"
     MIN_CELL_FONT = 8.0
@@ -294,7 +310,7 @@ class ReportsMixin:
     """گزارش‌های PDF و خروجی Excel. (متن PDFها همیشه فارسی است.)"""
 
     def prepare_pdf(self):
-        if not _load_reportlab():
+        if not _load_reports_reportlab():
             self.error("برای گزارش PDF نصب کنید:\npip install reportlab")
             return None
         # هر یک از ابزارهای شکل‌دهی در صورت نصب بودن مستقل از دیگری به کار گرفته می‌شود.
