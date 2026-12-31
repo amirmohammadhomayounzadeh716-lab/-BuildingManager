@@ -427,6 +427,14 @@ def register_pdf_font(ui_font_family=None):
     try:
         if not _load_reportlab():
             return False
+
+        # _load_reportlab defines these names in runtime.py at call time.
+        # helpers.py imported runtime with "from .runtime import *" before
+        # those lazy globals existed, so they are not present in this module.
+        # Import locally to avoid a NameError on the first PDF export.
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+
         family = str(ui_font_family or "Tahoma").strip()
         family_key = _font_family_key(family)
         if not family_key:
